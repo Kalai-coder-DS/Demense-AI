@@ -1,0 +1,17 @@
+[theme]
+base = "light"
+primaryColor = "#66866F"
+backgroundColor = "#F8F5EF"
+secondaryBackgroundColor = "#F0EBE2"
+textColor = "#34332F"
+font = "sans serif"
+
+[server]
+# Upload cap in MB; mirrors demandsense.config.DataSettings.max_upload_mb
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

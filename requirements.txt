@@ -1,0 +1,10 @@
+# Runtime dependencies. All are CPU-only; no GPU required.
+streamlit>=1.42,<2          # dashboard UI (st.navigation, st.logo, caching, upload)
+pandas>=2.2,<4              # data loading, validation, aggregation
+numpy>=1.26                 # numerical operations
+scikit-learn>=1.5           # regression models and metric helpers (Phase 4)
+scipy>=1.11                 # trend significance tests (Phase 3)
+statsmodels>=0.14.2         # exponential smoothing with prediction intervals (Phase 4)
+plotly>=5.24                # interactive charts (Phase 3)
+openpyxl>=3.1               # Excel (.xlsx) reading (Phase 2)
+fpdf2>=2.7                  # lightweight PDF reports (Phase 7)

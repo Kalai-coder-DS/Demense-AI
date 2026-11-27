@@ -1,0 +1,95 @@
+"""Phase 1 foundation tests: configuration, structure and architecture rules."""
+
+from __future__ import annotations
+
+import ast
+import re
+from pathlib import Path
+
+import pytest
+
+import demandsense
+from demandsense import config
+from demandsense.exceptions import (
+    DataLoadError,
+    DemandSenseError,
+    InsufficientDataError,
+    ModelNotFittedError,
+    SchemaMappingError,
+)
+from ui.pages_registry import PAGES, get_page
+
+ROOT = Path(__file__).resolve().parents[2]
+HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def test_version_is_semver():
+    assert re.fullmatch(r"\d+\.\d+\.\d+", demandsense.__version__)
+
+
+def test_palette_colours_are_valid_hex():
+    for name, value in vars(config.PALETTE).items():
+        assert HEX.match(value), f"{name}={value!r} is not a hex colour"
+
+
+def test_palette_matches_brief():
+    p = config.PALETTE
+    assert (p.background, p.card, p.sidebar) == ("#F8F5EF", "#FFFFFF", "#F0EBE2")
+    assert (p.sage, p.terracotta, p.lavender) == ("#66866F", "#D98266", "#A997C8")
+    assert len(set(p.series)) == len(p.series)
+
+
+def test_streamlit_theme_matches_palette():
+    toml = (ROOT / ".streamlit" / "config.toml").read_text()
+    assert f'primaryColor = "{config.PALETTE.sage}"' in toml
+    assert f'backgroundColor = "{config.PALETTE.background}"' in toml
+    assert f"maxUploadSize = {config.DATA.max_upload_mb}" in toml
+
+
+def test_forecast_defaults_cover_every_frequency():
+    assert set(config.FORECAST.default_horizon) == set(config.FORECAST.frequencies)
+    assert config.FORECAST.default_frequency in config.FORECAST.frequencies
+
+
+def test_inventory_defaults_are_sane():
+    assert 0.5 < config.INVENTORY.default_service_level < 1
+    assert config.INVENTORY.default_lead_time_days > 0
+
+
+@pytest.mark.parametrize(
+    "exc", [DataLoadError, SchemaMappingError, InsufficientDataError, ModelNotFittedError]
+)
+def test_exceptions_share_base_class(exc):
+    assert issubclass(exc, DemandSenseError)
+
+
+def test_every_registered_page_file_exists():
+    for page in PAGES:
+        assert (ROOT / page.file).is_file(), page.file
+
+
+def test_page_registry_is_unique_and_lookup_works():
+    files = [p.file for p in PAGES]
+    assert len(files) == len(set(files))
+    assert get_page("views/forecast.py").title == "Forecast"
+    with pytest.raises(KeyError):
+        get_page("views/missing.py")
+
+
+def test_core_package_never_imports_streamlit():
+    """Architecture rule: business logic stays UI-independent and testable."""
+    for path in (ROOT / "demandsense").rglob("*.py"):
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module]
+            for name in names:
+                assert not name.startswith("streamlit"), f"{path} imports {name}"
+
+
+def test_data_dirs_exist():
+    for d in (config.SAMPLE_DIR, config.RAW_DIR, config.PROCESSED_DIR):
+        assert d.is_dir()
