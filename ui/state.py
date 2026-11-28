@@ -6,7 +6,7 @@ how data survives between reruns. Named keys avoid typo bugs.
 Pipeline stages and their keys (each stage is reset when an earlier one changes):
   load      -> LOADED, DATASET_ID, DATASET_NAME
   map       -> COLUMN_MAPPING, STD, STD_SIG, REPORT
-  process   -> CLEAN_RESULT, PROCESSED_DF, PROCESSED_SIG
+  process   -> CLEAN_RESULT, PROCESSED_DF, PROCESSED_SIG, FORECAST_STATE, PORTFOLIO_STATE
 """
 
 from __future__ import annotations
@@ -23,11 +23,13 @@ REPORT = "validation_report"
 CLEAN_RESULT = "clean_result"
 PROCESSED_DF = "processed_df"
 PROCESSED_SIG = "processed_signature"
+FORECAST_STATE = "forecast_state"  # last forecast run, shared with the Evaluation page
+PORTFOLIO_STATE = "portfolio_state"  # last all-products evaluation
 
 _STAGES = {
     "load": (LOADED, DATASET_ID, DATASET_NAME),
     "map": (COLUMN_MAPPING, STD, STD_SIG, REPORT),
-    "process": (CLEAN_RESULT, PROCESSED_DF, PROCESSED_SIG),
+    "process": (CLEAN_RESULT, PROCESSED_DF, PROCESSED_SIG, FORECAST_STATE, PORTFOLIO_STATE),
 }
 
 

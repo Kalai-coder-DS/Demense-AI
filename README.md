@@ -4,7 +4,7 @@
 
 DemandSense AI turns historical sales data into validated datasets, exploratory insights, backtested demand forecasts and inventory planning suggestions, all in a warm, minimal analytics dashboard.
 
-> **Status:** Phase 4 of 10 complete (forecasting engine). The forecasting *interface* arrives in Phase 5. Pages for modules not yet built state which phase delivers them and show no numbers until then.
+> **Status:** Phase 5 of 10 complete (forecasting interface). Pages for modules not yet built state which phase delivers them and show no numbers until then.
 
 ---
 
@@ -129,6 +129,22 @@ Per product: prepare a regular series → backtest every candidate model → cho
   - Full write-up: [`docs/model_evaluation.md`](docs/model_evaluation.md). The "best model" strategy is still available.
 - Forecasts are clipped at zero, and only ETS shows prediction intervals. No interval is shown for models that cannot justify one.
 
+## Forecast & Evaluation pages (Phase 5)
+
+**Forecast:**
+- **Inputs:** pick a product (largest first), granularity, horizon, strategy (combination or best backtest model) and, optionally, a store.
+- **Model comparison:** look at any evaluated model's forecast. Switching strategy or model never re-runs the backtest; only the final refit runs.
+- **KPI cards:** model, forecast total vs the last equal period, backtest WAPE and bias.
+- **Chart:** history, forecast, the 80% prediction interval (ETS only, labelled), and the backtest predictions.
+- **Explanation:** a plain-English *Why this forecast* section, with warnings when relevant.
+- **Outputs:** the forecast table with CSV download, and the model leaderboard.
+
+**Evaluation:**
+- **This product:** the full leaderboard, actual vs predicted per fold, per-fold errors, an error-by-fold chart for every model, and limitations computed from the run (few folds, high WAPE, MAPE exclusions, bias, MASE ≥ 1).
+- **All products:** backtests the top-N products with a progress bar. It compares naive, per-product best and the combination on the **untouched final fold**, the same method as `scripts/run_backtest.py`, and offers a CSV download.
+
+CSV downloads are protected against spreadsheet formula injection: text cells starting with `= + - @` are neutralised.
+
 ## Sample dataset
 
 The app's sample is a subset of **[UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)** (CC BY 4.0): real transactions from a UK online retailer, Dec 2009 – Dec 2011. To create it:
@@ -155,7 +171,7 @@ pytest --cov=demandsense     # with coverage
 - [x] Phase 2 — Data ingestion & validation
 - [x] Phase 3 — Exploratory data analysis
 - [x] Phase 4 — Forecasting engine
-- [ ] Phase 5 — Forecasting interface
+- [x] Phase 5 — Forecasting interface
 - [ ] Phase 6 — Inventory intelligence
 - [ ] Phase 7 — Product intelligence & reports
 - [ ] Phase 8 — UI/UX polish

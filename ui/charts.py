@@ -231,3 +231,129 @@ def pattern_scatter(patterns, adi_cut: float, cv2_cut: float, height: int = 380)
         yaxis_title="CV² of sale sizes",
     )
     return fig
+
+
+# ---------------------------------------------------------------- Phase 5 charts
+def forecast_chart(history, forecast, backtest=None, height: int = 400) -> go.Figure:
+    """History (sage), forecast (terracotta, dashed), interval band if any, backtest predictions (lavender).
+
+    `forecast` is a ForecastResult; `backtest` a DataFrame with period / forecast / fold columns.
+    """
+    fig = go.Figure()
+    fig.add_scatter(
+        x=history.index,
+        y=history.values,
+        name="Actual demand",
+        mode="lines",
+        line=dict(color=P.sage, width=2, shape="spline", smoothing=0.5),
+    )
+    if forecast.lower is not None and forecast.upper is not None:
+        level = f"{forecast.interval_level:.0%}" if forecast.interval_level else ""
+        fig.add_scatter(
+            x=forecast.upper.index,
+            y=forecast.upper.values,
+            mode="lines",
+            line=dict(width=0),
+            showlegend=False,
+            hoverinfo="skip",
+        )
+        fig.add_scatter(
+            x=forecast.lower.index,
+            y=forecast.lower.values,
+            mode="lines",
+            line=dict(width=0),
+            fill="tonexty",
+            fillcolor=_rgba(P.terracotta, 0.16),
+            name=f"{level} prediction interval",
+        )
+    if backtest is not None and len(backtest):
+        for i, (fold, part) in enumerate(backtest.groupby("fold")):
+            fig.add_scatter(
+                x=part["period"],
+                y=part["forecast"],
+                mode="lines+markers",
+                name="Backtest predictions",
+                legendgroup="bt",
+                showlegend=i == 0,
+                line=dict(color=P.lavender, width=1.8),
+                marker=dict(size=4),
+                hovertemplate=f"Fold {fold}: %{{y:,.0f}}<extra></extra>",
+            )
+    # connect the last actual point to the first forecast point so the lines meet
+    fx = [history.index[-1], *forecast.mean.index]
+    fy = [history.values[-1], *forecast.mean.values]
+    fig.add_scatter(
+        x=fx,
+        y=fy,
+        name="Forecast",
+        mode="lines+markers",
+        line=dict(color=P.terracotta, width=2.6, dash="dash"),
+        marker=dict(size=5),
+    )
+    fig.add_vline(x=history.index[-1], line=dict(color=P.muted, dash="dot", width=1))
+    fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title="Units")
+    return fig
+
+
+def actual_vs_predicted(preds, height: int = 320) -> go.Figure:
+    """Backtest: actual vs predicted per fold. preds: period, actual, forecast, fold."""
+    fig = go.Figure()
+    fig.add_scatter(
+        x=preds["period"],
+        y=preds["actual"],
+        name="Actual",
+        mode="lines+markers",
+        line=dict(color=P.sage, width=2),
+        marker=dict(size=5),
+    )
+    for i, (fold, part) in enumerate(preds.groupby("fold")):
+        fig.add_scatter(
+            x=part["period"],
+            y=part["forecast"],
+            name=f"Predicted (fold {fold})",
+            mode="lines+markers",
+            line=dict(color=P.series[(i + 1) % len(P.series)], width=2, dash="dash"),
+            marker=dict(size=5),
+        )
+    fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title="Units")
+    return fig
+
+
+def fold_error_bars(table, height: int = 320) -> go.Figure:
+    """Grouped bars of WAPE per fold. table: model, fold, wape."""
+    fig = go.Figure()
+    for i, (model, part) in enumerate(table.groupby("model", sort=False)):
+        fig.add_bar(
+            x=[f"Fold {f}" for f in part["fold"]],
+            y=part["wape"],
+            name=model,
+            marker_color=P.series[i % len(P.series)],
+            hovertemplate=f"{model}<br>%{{x}}: %{{y:.1%}}<extra></extra>",
+        )
+    fig.update_layout(
+        template=TEMPLATE_NAME, height=height, barmode="group", yaxis_tickformat=".0%", yaxis_title="WAPE"
+    )
+    return fig
+
+
+def strategy_bars(summary, height: int = 280) -> go.Figure:
+    """Median last-fold WAPE per strategy (lower is better)."""
+    colors = [P.muted, P.lavender, P.sage][: len(summary)]
+    fig = go.Figure(
+        go.Bar(
+            x=summary["strategy"],
+            y=summary["median_wape"],
+            marker_color=colors,
+            text=[f"{v:.1%}" for v in summary["median_wape"]],
+            textposition="outside",
+            hovertemplate="%{x}: %{y:.1%}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        template=TEMPLATE_NAME,
+        height=height,
+        showlegend=False,
+        yaxis_tickformat=".0%",
+        yaxis_title="Median WAPE (last fold)",
+    )
+    return fig

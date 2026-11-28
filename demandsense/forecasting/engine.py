@@ -102,6 +102,34 @@ def select_model(results: list[BacktestResult], tolerance: float) -> tuple[Backt
     return chosen, reason
 
 
+def choose(results: list[BacktestResult], strategy: str) -> tuple[BacktestResult, str, str | None]:
+    """Apply a strategy to already-computed backtest results: (chosen, reason, warning or None).
+
+    Switching strategy therefore never re-runs the backtest.
+    """
+    if strategy not in STRATEGIES:
+        raise ValueError(f"strategy must be one of {STRATEGIES}")
+    combo = next((r for r in results if r.model == Combination.name and r.metrics is not None), None)
+    if strategy == "combination" and combo is not None:
+        return combo, COMBINATION_REASON, None
+    chosen, reason = select_model(results, FORECAST.simplicity_tolerance)
+    note = (
+        "The combination could not be evaluated on this history; used the best single model."
+        if strategy == "combination"
+        else None
+    )
+    return chosen, reason, note
+
+
+def key_for(model_name: str) -> str:
+    return next(k for k, cls in MODEL_CLASSES.items() if cls.name == model_name)
+
+
+def refit_forecast(series: PreparedSeries, model_name: str, horizon: int) -> ForecastResult:
+    """Fit the named model on the FULL history and forecast `horizon` periods."""
+    return make_factory(key_for(model_name), series.freq, series.season)().fit(series.y).predict(horizon)
+
+
 def run_forecast(
     df: pd.DataFrame,
     product_id: str,
@@ -134,18 +162,8 @@ def run_forecast(
     skipped = [r.model for r in results if r.metrics is None]
     if skipped:
         warnings.append(f"Not evaluated (too little history): {', '.join(skipped)}.")
-    if strategy not in STRATEGIES:
-        raise ValueError(f"strategy must be one of {STRATEGIES}")
-    combo = next((r for r in results if r.model == Combination.name and r.metrics is not None), None)
-    if strategy == "combination" and combo is not None:
-        chosen, reason = combo, COMBINATION_REASON
-    else:
-        chosen, reason = select_model(results, FORECAST.simplicity_tolerance)
-        if strategy == "combination":
-            warnings.append(
-                "The combination could not be evaluated on this history; used the best single model."
-            )
-
-    key = next(k for k in models if MODEL_CLASSES[k].name == chosen.model)
-    final = make_factory(key, freq, season)().fit(y).predict(horizon)
+    chosen, reason, note = choose(results, strategy)
+    if note:
+        warnings.append(note)
+    final = refit_forecast(series, chosen.model, horizon)
     return ForecastRun(series, horizon, n_folds, results, chosen.model, reason, final, warnings)
