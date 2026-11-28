@@ -4,7 +4,7 @@
 
 DemandSense AI turns historical sales data into validated datasets, exploratory insights, backtested demand forecasts and inventory planning suggestions, all in a warm, minimal analytics dashboard.
 
-> **Status:** Phase 6 of 10 complete (inventory intelligence + global filters). Pages for modules not yet built state which phase delivers them and show no numbers until then.
+> **Status:** Phase 7 of 10 complete (product intelligence and reports). Pages for modules not yet built state which phase delivers them and show no numbers until then.
 
 ---
 
@@ -181,6 +181,22 @@ Assumptions are listed on the page:
 
 All outputs are planning suggestions.
 
+## Product intelligence and reports (Phase 7)
+
+**Products page:**
+- **Product profile:**
+  - KPIs: units and share, trend with the last 12 weeks vs the 12 before, variability (CV), demand pattern.
+  - Weekly history with a 12-week forecast.
+  - A seasonal index by month.
+  - Insights generated from the numbers: trend, variability, intermittency, recent change (noted as *partly seasonal* when the window holds the product's usual peak or low month), seasonal peak, and the forecast vs recent demand.
+- **Compare products:** 2–4 products, in absolute units or indexed to each product's own average, with a side-by-side table.
+
+**Seasonality method:** ratio-to-moving-average. Each month is divided by a centred 2×12 moving average before averaging by calendar month, so growth or decline isn't mistaken for seasonality. A test covers a growing series with a June peak.
+
+**Reports page:**
+- **PDF:** the user picks sections. A section is only available when its results exist: dataset, data quality and cleaning log, historical demand with chart, forecast and model evaluation, product insights, inventory plan. Built with reportlab (pure Python), with charts and tables, and the active filters listed on the first page.
+- **CSV exports:** cleaned data, weekly demand by product, product patterns, validation findings, cleaning log, forecast, leaderboard and inventory plan. All are protected against formula injection.
+
 ## Sample dataset
 
 The app's sample is a subset of **[UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)** (CC BY 4.0): real transactions from a UK online retailer, Dec 2009 – Dec 2011. To create it:
@@ -209,7 +225,7 @@ pytest --cov=demandsense     # with coverage
 - [x] Phase 4 — Forecasting engine
 - [x] Phase 5 — Forecasting interface
 - [x] Phase 6 — Inventory intelligence
-- [ ] Phase 7 — Product intelligence & reports
+- [x] Phase 7 — Product intelligence & reports
 - [ ] Phase 8 — UI/UX polish
 - [ ] Phase 9 — Testing & performance
 - [ ] Phase 10 — Documentation

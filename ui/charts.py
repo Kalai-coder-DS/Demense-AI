@@ -410,3 +410,26 @@ def stock_projection_chart(
     )
     fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title="Units in stock")
     return fig
+
+
+# ---------------------------------------------------------------- Phase 7 chart
+def compare_lines(weekly, normalise: bool = False, height: int = 360) -> go.Figure:
+    """Weekly demand of several products; optionally indexed to each product's own mean (= 100)."""
+    fig = go.Figure()
+    for i, col in enumerate(weekly.columns):
+        y = weekly[col]
+        if normalise and y.mean() > 0:
+            y = y / y.mean() * 100
+        fig.add_scatter(
+            x=weekly.index,
+            y=y,
+            name=str(col),
+            mode="lines",
+            line=dict(color=P.series[i % len(P.series)], width=2, shape="spline", smoothing=0.6),
+        )
+    fig.update_layout(
+        template=TEMPLATE_NAME,
+        height=height,
+        yaxis_title="Index (product mean = 100)" if normalise else "Units per week",
+    )
+    return fig

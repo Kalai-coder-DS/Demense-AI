@@ -40,7 +40,7 @@ def test_palette_matches_brief():
 
 
 def test_streamlit_theme_matches_palette():
-    toml = (ROOT / ".streamlit" / "config.toml").read_text()
+    toml = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert f'primaryColor = "{config.PALETTE.sage}"' in toml
     assert f'backgroundColor = "{config.PALETTE.background}"' in toml
     assert f"maxUploadSize = {config.DATA.max_upload_mb}" in toml
@@ -79,7 +79,7 @@ def test_page_registry_is_unique_and_lookup_works():
 def test_core_package_never_imports_streamlit():
     """Architecture rule: business logic stays UI-independent and testable."""
     for path in (ROOT / "demandsense").rglob("*.py"):
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             names = []
             if isinstance(node, ast.Import):
@@ -93,3 +93,30 @@ def test_core_package_never_imports_streamlit():
 def test_data_dirs_exist():
     for d in (config.SAMPLE_DIR, config.RAW_DIR, config.PROCESSED_DIR):
         assert d.is_dir()
+
+
+def test_text_files_are_always_read_as_utf8():
+    """Regression: on Windows, read_text()/open() without encoding uses cp1252 and failed on 'σ'.
+
+    Every text read in the project must state encoding="utf-8" explicitly.
+    """
+    offenders = []
+    for path in ROOT.rglob("*.py"):
+        if ".venv" in path.parts or "site-packages" in path.parts:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call):
+                name = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+                if name in ("read_text", "write_text") and not any(
+                    k.arg == "encoding" for k in node.keywords
+                ):
+                    offenders.append(f"{path.relative_to(ROOT)}:{node.lineno}")
+                if name == "open" and isinstance(node.func, ast.Name):
+                    mode = (
+                        node.args[1].value
+                        if len(node.args) > 1 and isinstance(node.args[1], ast.Constant)
+                        else "r"
+                    )
+                    if "b" not in mode and not any(k.arg == "encoding" for k in node.keywords):
+                        offenders.append(f"{path.relative_to(ROOT)}:{node.lineno}")
+    assert not offenders, f"Specify encoding='utf-8': {offenders}"
