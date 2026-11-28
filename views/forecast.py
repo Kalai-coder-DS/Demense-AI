@@ -22,7 +22,7 @@ from demandsense.reporting.csv_export import to_csv_bytes
 from demandsense.utils.formatting import compact_number, percent
 from ui import charts
 from ui import state as S
-from ui.components import chart_card, kpi_row, page_header, table
+from ui.components import chart_card, kpi_row, page_header, require_dataset, table
 from ui.filters import data_signature, filter_caption, filtered_data
 from ui.forecast_view import (
     HISTORY_SHOWN,
@@ -38,10 +38,7 @@ from ui.pages_registry import get_page
 page = get_page("views/forecast.py")
 page_header(page)
 
-if not S.has_dataset():
-    st.info("Load and process a dataset on the Data page to create forecasts.")
-    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
-    st.stop()
+require_dataset("create forecasts")
 
 filter_caption()
 df = filtered_data()
@@ -207,7 +204,16 @@ st.write("")
 left, right = st.columns([1, 1.6], gap="medium")
 with left, chart_card("Forecast values"):
     ft = forecast_table(forecast)
-    st.dataframe(ft, hide_index=True, height=min(420, 38 + 35 * len(ft)))
+    level = f" ({forecast.interval_level:.0%})" if forecast.interval_level else ""
+    shown_ft = ft.rename(
+        columns={
+            "period_start": "Period start",
+            "forecast": "Forecast",
+            "lower": f"Lower{level}",
+            "upper": f"Upper{level}",
+        }
+    )
+    st.dataframe(shown_ft, hide_index=True, height=min(420, 38 + 35 * len(ft)))
     export = ft.assign(product_id=product, model=displayed)
     st.download_button(
         "Download forecast (CSV)",

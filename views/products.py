@@ -16,8 +16,7 @@ from demandsense.exceptions import DemandSenseError
 from demandsense.forecasting.engine import DEFAULT_MODELS, run_forecast
 from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
-from ui import state as S
-from ui.components import chart_card, kpi_row, page_header, table
+from ui.components import chart_card, kpi_row, page_header, require_dataset, table
 from ui.filters import filter_caption, filtered_data
 from ui.memo import memo
 from ui.pages_registry import get_page
@@ -25,10 +24,7 @@ from ui.pages_registry import get_page
 page = get_page("views/products.py")
 page_header(page)
 
-if not S.has_dataset():
-    st.info("Load and process a dataset on the Data page first.")
-    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
-    st.stop()
+require_dataset("analyse products")
 
 filter_caption()
 df = filtered_data()
@@ -41,15 +37,17 @@ tab_one, tab_compare = st.tabs(["Product profile", "Compare products"])
 # ================================================================ single product
 with tab_one:
     product = st.selectbox("Product (largest first)", volume["group"].tolist(), format_func=label)
-    prof = memo("product_profile", product_profile, df, product)
+    with st.spinner("Profiling product…"):
+        prof = memo("product_profile", product_profile, df, product)
 
     forecast_change, run = None, None
     try:
-        run = memo(
-            "forecast_run",
-            lambda _s: run_forecast(df, product, "W", 12, DEFAULT_MODELS),
-            (product, "W", 12, None, DEFAULT_MODELS),
-        )
+        with st.spinner("Forecasting…"):
+            run = memo(
+                "forecast_run",
+                lambda _s: run_forecast(df, product, "W", 12, DEFAULT_MODELS),
+                (product, "W", 12, None, DEFAULT_MODELS),
+            )
         last12 = float(run.series.y.iloc[-12:].sum())
         forecast_change = (float(run.forecast.mean.sum()) - last12) / last12 if last12 > 0 else None
     except DemandSenseError:

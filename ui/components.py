@@ -13,7 +13,7 @@ from demandsense.config import APP_NAME
 from demandsense.config import PALETTE as P
 from ui import html
 from ui.pages_registry import PageSpec
-from ui.state import DATASET_NAME, has_dataset
+from ui.state import DATASET_NAME, PROCESSED_DF, has_dataset
 
 
 def _render(markup: str) -> None:
@@ -58,23 +58,51 @@ def chart_card(title: str, subtitle: str | None = None):
         yield
 
 
-def phase_notice(page: PageSpec) -> None:
-    """Honest status for a module that is not built yet: no fake controls."""
-    _render(
-        f'<div class="ds-notice"><strong>Built in Phase {page.phase}.</strong> '
-        f"{escape(page.summary)}<br><small>This page shows no numbers until its "
-        "logic is implemented and tested.</small></div>"
-    )
+def require_dataset(action: str) -> None:
+    """Consistent empty state: explain what is needed, link to the Data page, stop the page."""
+    if has_dataset():
+        return
+    st.info(f"Load and process a dataset on the Data page to {action}.", icon=":material/database:")
+    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
+    st.stop()
+
+
+NEXT_STEPS = (
+    ("views/explore.py", "Explore trends", ":material/query_stats:"),
+    ("views/forecast.py", "Forecast a product", ":material/trending_up:"),
+    ("views/inventory.py", "Plan inventory", ":material/warehouse:"),
+    ("views/reports.py", "Download reports", ":material/description:"),
+)
+
+
+def next_steps(exclude: str = "") -> None:
+    """Row of links to the main pages, so users always know where to go next."""
+    steps = [s for s in NEXT_STEPS if s[0] != exclude]
+    for col, (path, label, icon) in zip(st.columns(len(steps)), steps, strict=True):
+        with col:
+            st.page_link(path, label=label, icon=icon)
 
 
 def sidebar_status() -> None:
-    """Dataset status and version, shown under the navigation."""
+    """Dataset status, size, date range, active filters and version, under the navigation."""
+    from ui.filters import current_filters  # local import avoids a cycle
+
     with st.sidebar:
         st.divider()
         if has_dataset():
+            df = st.session_state[PROCESSED_DF]
             name = escape(str(st.session_state.get(DATASET_NAME) or "Dataset"))
-            dot, label = P.sage, f"Loaded: {name}"
+            n_filters = len(current_filters())
+            detail = f"{len(df):,} rows · {df['date'].min():%b %Y} – {df['date'].max():%b %Y}" + (
+                f" · {n_filters} filter{'s' if n_filters != 1 else ''} on" if n_filters else ""
+            )
+            _render(
+                f'<div class="ds-status"><span class="ds-dot" style="background:{P.sage}"></span>'
+                f"{name}<br><span style='margin-left:14px'>{escape(detail)}</span></div>"
+            )
         else:
-            dot, label = P.amber, "No dataset loaded"
-        _render(f'<div class="ds-status"><span class="ds-dot" style="background:{dot}"></span>{label}</div>')
+            _render(
+                f'<div class="ds-status"><span class="ds-dot" style="background:{P.amber}"></span>'
+                "No dataset loaded</div>"
+            )
         st.caption(f"{APP_NAME} v{__version__}")

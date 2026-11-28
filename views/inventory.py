@@ -26,8 +26,7 @@ from demandsense.processing.aggregation import FREQ_LABELS
 from demandsense.reporting.csv_export import to_csv_bytes
 from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
-from ui import state as S
-from ui.components import chart_card, kpi_row, page_header, table
+from ui.components import chart_card, kpi_row, page_header, require_dataset, table
 from ui.filters import data_signature, filter_caption, filtered_data
 from ui.forecast_view import PERIOD_NAME
 from ui.memo import memo
@@ -36,10 +35,7 @@ from ui.pages_registry import get_page
 page = get_page("views/inventory.py")
 page_header(page)
 
-if not S.has_dataset():
-    st.info("Load and process a dataset on the Data page first.")
-    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
-    st.stop()
+require_dataset("plan inventory")
 
 filter_caption()
 df = filtered_data()

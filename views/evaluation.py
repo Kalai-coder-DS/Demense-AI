@@ -16,7 +16,7 @@ from demandsense.reporting.csv_export import to_csv_bytes
 from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
 from ui import state as S
-from ui.components import chart_card, info_card, page_header, table
+from ui.components import chart_card, info_card, page_header, require_dataset, table
 from ui.filters import data_signature, filter_caption, filtered_data
 from ui.forecast_view import LEADERBOARD_COLUMNS, LEADERBOARD_NUMERIC, PERIOD_NAME, fmt_pct, leaderboard_rows
 from ui.pages_registry import get_page
@@ -24,10 +24,7 @@ from ui.pages_registry import get_page
 page = get_page("views/evaluation.py")
 page_header(page)
 
-if not S.has_dataset():
-    st.info("Load and process a dataset on the Data page first.")
-    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
-    st.stop()
+require_dataset("evaluate forecasts")
 
 filter_caption()
 df = filtered_data()

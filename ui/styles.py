@@ -86,7 +86,8 @@ h1, h2, h3 {{ color: var(--ds-text); letter-spacing: -0.015em; }}
 .ds-chip svg {{ width: 18px; height: 18px; }}
 
 /* ---------- KPI card ---------- */
-.ds-kpi {{ display: flex; flex-direction: column; gap: .2rem; }}
+.ds-kpi {{ display: flex; flex-direction: column; gap: .2rem; min-height: 152px; }}
+.ds-kpi .ds-kpi-foot {{ margin-top: auto; }}  /* footers line up across a row of cards */
 .ds-kpi-label {{ color: var(--ds-text); font-weight: 500; font-size: .92rem; }}
 .ds-kpi-row {{ display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; }}
 .ds-kpi-value {{ font-size: 1.9rem; font-weight: 700; color: var(--ds-text);
@@ -139,4 +140,18 @@ h1, h2, h3 {{ color: var(--ds-text); letter-spacing: -0.015em; }}
 .ds-status {{ font-size: .8rem; color: var(--ds-muted); }}
 .ds-dot {{ display: inline-block; width: 8px; height: 8px; border-radius: 50%;
           margin-right: 6px; vertical-align: middle; }}
+
+/* ---------- Narrow screens (split windows, tablets, phones) ---------- */
+@media (max-width: 768px) {{
+  .block-container {{ padding-left: 1rem; padding-right: 1rem; padding-top: 4rem; }}
+  h1 {{ font-size: 2rem !important; }}
+  .ds-kpi {{ min-height: 0; }}
+  .ds-kpi-value {{ font-size: 1.5rem; }}
+  .ds-spark {{ width: 84px; flex-basis: 84px; }}
+  .ds-table {{ font-size: .8rem; }}
+  /* keep rows on one line; the table scrolls sideways */
+  .ds-table td, .ds-table th {{ white-space: nowrap; }}
+  .ds-table td, .ds-table th {{ padding: .5rem .45rem; }}
+  .ds-rank {{ grid-template-columns: minmax(90px, 1fr) 1.3fr auto; gap: .45rem .6rem; }}
+}}
 """

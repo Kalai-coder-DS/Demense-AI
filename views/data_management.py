@@ -24,7 +24,7 @@ from demandsense.validation.checks import validate
 from demandsense.validation.profile import profile_columns, summarize
 from ui import html
 from ui import state as S
-from ui.components import chart_card, kpi_row, page_header, table
+from ui.components import chart_card, kpi_row, next_steps, page_header, table
 from ui.pages_registry import get_page
 
 NOT_MAPPED = "— not mapped —"
@@ -306,6 +306,9 @@ if result is None or st.session_state[S.PROCESSED_SIG] != proc_sig:
     st.stop()
 
 # ---------------------------------------------------------------- results
+st.write("")
+st.success("Data processed. Every analysis page now uses this dataset.", icon=":material/check_circle:")
+next_steps()
 st.write("")
 removed_rows = result.raw_rows - result.final_rows
 kpi_row(

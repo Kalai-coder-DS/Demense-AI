@@ -4,7 +4,7 @@
 
 DemandSense AI turns historical sales data into validated datasets, exploratory insights, backtested demand forecasts and inventory planning suggestions, all in a warm, minimal analytics dashboard.
 
-> **Status:** Phase 7 of 10 complete (product intelligence and reports). Pages for modules not yet built state which phase delivers them and show no numbers until then.
+> **Status:** Phase 8 of 10 complete (UI/UX polish and integration). Pages for modules not yet built state which phase delivers them and show no numbers until then.
 
 ---
 
@@ -197,6 +197,15 @@ All outputs are planning suggestions.
 - **PDF:** the user picks sections. A section is only available when its results exist: dataset, data quality and cleaning log, historical demand with chart, forecast and model evaluation, product insights, inventory plan. Built with reportlab (pure Python), with charts and tables, and the active filters listed on the first page.
 - **CSV exports:** cleaned data, weekly demand by product, product patterns, validation findings, cleaning log, forecast, leaderboard and inventory plan. All are protected against formula injection.
 
+## UI/UX polish and integration (Phase 8)
+
+- **Consistent structure:** every page has an eyebrow, a title and a summary from one page registry. Analysis pages share one empty state (`require_dataset`) and respect the global filters. Static tests enforce all of this for every page.
+- **Friendly errors:** unexpected errors show a short message with the details in an expander, and are logged. Streamlit's own page-flow signals pass through untouched.
+- **Navigation:** *Next steps* links appear after processing data and on the Overview. The sidebar shows the dataset's rows, date range and number of active filters.
+- **Feedback:** spinners on the first heavy calculations, readable table headers, and a confirmation when a PDF is ready.
+- **Layout:** KPI cards in a row are equal height with aligned footers. On screens narrower than 768 px, spacing and type shrink and tables scroll sideways instead of squashing columns. Checked in headless Chrome at 1300 px and 420 px.
+- **Integration test:** one session goes from upload to mapping, validation, processing, every page and the PDF.
+
 ## Sample dataset
 
 The app's sample is a subset of **[UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)** (CC BY 4.0): real transactions from a UK online retailer, Dec 2009 – Dec 2011. To create it:
@@ -226,7 +235,7 @@ pytest --cov=demandsense     # with coverage
 - [x] Phase 5 — Forecasting interface
 - [x] Phase 6 — Inventory intelligence
 - [x] Phase 7 — Product intelligence & reports
-- [ ] Phase 8 — UI/UX polish
+- [x] Phase 8 — UI/UX polish
 - [ ] Phase 9 — Testing & performance
 - [ ] Phase 10 — Documentation
 

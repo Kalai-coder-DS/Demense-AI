@@ -10,7 +10,7 @@ from demandsense.config import PALETTE as P
 from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
 from ui import state as S
-from ui.components import chart_card, info_card, kpi_row, page_header, ranked_bars, table
+from ui.components import chart_card, info_card, kpi_row, next_steps, page_header, ranked_bars, table
 from ui.filters import filter_caption, filtered_data
 from ui.memo import memo
 from ui.pages_registry import get_page
@@ -50,8 +50,9 @@ if not S.has_dataset():
 
 filter_caption()
 df = filtered_data()
-k = memo("kpis", eda.compute_kpis, df)
-patterns = memo("patterns_W", product_patterns, df, "W")
+with st.spinner("Analysing demand…"):
+    k = memo("kpis", eda.compute_kpis, df)
+    patterns = memo("patterns_W", product_patterns, df, "W")
 attention = attention_list(patterns)
 n_variable = int(patterns["pattern"].isin(["Lumpy", "Erratic"]).sum())
 
@@ -184,3 +185,7 @@ if "category" in df.columns or "store" in df.columns or "region" in df.columns:
                 labels.append(f"Other ({len(b) - 7})")
                 values.append(float(b["units"].iloc[7:].sum()))
             st.plotly_chart(charts.donut(labels, values, height=260), config=charts.PLOTLY_CONFIG)
+
+st.write("")
+st.markdown("**Next steps**")
+next_steps()

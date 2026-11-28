@@ -10,8 +10,7 @@ from demandsense.config import PALETTE as P
 from demandsense.processing.aggregation import FREQ_LABELS
 from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
-from ui import state as S
-from ui.components import chart_card, kpi_row, page_header, ranked_bars, table
+from ui.components import chart_card, kpi_row, page_header, ranked_bars, require_dataset, table
 from ui.filters import filter_caption, filtered_data
 from ui.memo import memo
 from ui.pages_registry import get_page
@@ -19,10 +18,7 @@ from ui.pages_registry import get_page
 page = get_page("views/explore.py")
 page_header(page)
 
-if not S.has_dataset():
-    st.info("Load and process a dataset on the Data page to explore it.")
-    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
-    st.stop()
+require_dataset("explore it")
 
 filter_caption()
 df = filtered_data()
@@ -213,7 +209,8 @@ with tabs[4]:
     # so the daily view classifies products on weekly data.
     pat_freq = "W" if freq == "D" else freq
     pat_period = PERIOD_NAME[pat_freq]
-    pat = memo("patterns_view", lambda d, fr, _f: product_patterns(d, fr), df, pat_freq, filters)
+    with st.spinner("Classifying products…"):
+        pat = memo("patterns_view", lambda d, fr, _f: product_patterns(d, fr), df, pat_freq, filters)
     with chart_card(
         "Demand pattern map",
         f"Each dot is a product ({pat_period}ly data). Dotted lines: ADI = {ADI_CUTOFF}, CV² = {CV2_CUTOFF}. "

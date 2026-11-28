@@ -14,7 +14,7 @@ from demandsense.reporting.csv_export import to_csv_bytes
 from demandsense.reporting.pdf_report import render_pdf
 from ui import html
 from ui import state as S
-from ui.components import chart_card, page_header
+from ui.components import chart_card, page_header, require_dataset
 from ui.filters import current_filters, data_signature, filter_caption, filtered_data
 from ui.memo import memo
 from ui.pages_registry import get_page
@@ -22,10 +22,7 @@ from ui.pages_registry import get_page
 page = get_page("views/reports.py")
 page_header(page)
 
-if not S.has_dataset():
-    st.info("Load and process a dataset on the Data page first.")
-    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
-    st.stop()
+require_dataset("build reports")
 
 filter_caption()
 df = filtered_data()
@@ -85,6 +82,7 @@ with chart_card("PDF report", "Choose the sections. Only sections with real resu
                 R.inventory_section(inv["rows"], inv["sig"][1]) if chosen["inventory"] else None,
             ]
             content = R.build_report(name, describe_filters(current_filters()), sections)
+            st.toast("PDF report ready to download", icon=":material/check_circle:")
             st.session_state["report_pdf"] = {
                 "sig": (sig, tuple(sorted(chosen.items()))),
                 "bytes": render_pdf(content),
