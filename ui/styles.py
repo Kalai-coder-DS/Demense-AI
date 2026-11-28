@@ -39,7 +39,10 @@ CSS = f"""
 }}
 
 /* ---------- App shell ---------- */
-.block-container {{ padding-top: 2rem; max-width: 1320px; }}
+.block-container {{ padding-top: 4.5rem; max-width: 1320px; }}
+/* The top bar holds the logo and the sidebar-expand button when the sidebar is collapsed.
+   Give it the page colour and keep enough top padding so it never covers page content. */
+[data-testid="stHeader"] {{ background: var(--ds-bg); }}
 [data-testid="stSidebar"] {{ background: var(--ds-sidebar); border-right: 1px solid var(--ds-border); }}
 [data-testid="stSidebarNav"] a, [data-testid="stSidebarNavLink"] {{ border-radius: 12px; }}
 [data-testid="stSidebarNavLink"][aria-current="page"],

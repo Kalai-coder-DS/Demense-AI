@@ -132,3 +132,12 @@ def test_css_never_overrides_icon_font():
     """Regression: a font rule on every Streamlit class turned sidebar icons into words."""
     assert '[class*="st-"]' not in CSS
     assert "Material Symbols Rounded" in CSS and "!important" in CSS
+
+
+def test_page_content_clears_the_top_bar():
+    """Regression: with the sidebar collapsed, the top bar covered the page eyebrow label."""
+    import re
+
+    pad = float(re.search(r"\.block-container \{ padding-top: ([\d.]+)rem", CSS).group(1))
+    assert pad >= 4.0
+    assert '[data-testid="stHeader"]' in CSS

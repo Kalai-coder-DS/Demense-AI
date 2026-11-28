@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import pandas as pd
 import streamlit as st
 
 from demandsense.analysis import eda
 from demandsense.analysis.demand_class import ADI_CUTOFF, CV2_CUTOFF, product_patterns
 from demandsense.config import PALETTE as P
-from demandsense.processing.aggregation import FREQ_LABELS, filter_data
+from demandsense.processing.aggregation import FREQ_LABELS
 from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
 from ui import state as S
 from ui.components import chart_card, kpi_row, page_header, ranked_bars, table
+from ui.filters import filter_caption, filtered_data
 from ui.memo import memo
 from ui.pages_registry import get_page
 
@@ -24,31 +24,15 @@ if not S.has_dataset():
     st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
     st.stop()
 
-df_all = st.session_state[S.PROCESSED_DF]
+filter_caption()
+df = filtered_data()
 PERIOD_NAME = {"D": "day", "W": "week", "M": "month"}
 MA_WINDOW = {"D": (7, "7-day"), "W": (4, "4-week"), "M": (3, "3-month")}
 OUTLIER_WINDOW = {"D": 7, "W": 5, "M": 3}
 
-# ---------------------------------------------------------------- filters
-with st.container(border=True):
-    f1, f2, f3 = st.columns([1.2, 2, 3])
-    freq = f1.selectbox("Granularity", list(FREQ_LABELS), index=1, format_func=FREQ_LABELS.get)
-    dmin, dmax = df_all["date"].min().date(), df_all["date"].max().date()
-    picked = f2.date_input("Date range", (dmin, dmax), min_value=dmin, max_value=dmax)
-    top_ids = memo("all_products", lambda d: eda.breakdown(d, "product_id")["group"].tolist(), df_all)
-    products = f3.multiselect("Products (empty = all, listed by volume)", top_ids)
-
-start_d, end_d = picked if isinstance(picked, tuple) and len(picked) == 2 else (dmin, dmax)
-filters = (str(start_d), str(end_d), tuple(products))
-df = memo(
-    "filtered",
-    lambda d, f: filter_data(d, pd.Timestamp(f[0]), pd.Timestamp(f[1]), list(f[2])),
-    df_all,
-    filters,
-)
-if df.empty:
-    st.warning("No data for these filters.")
-    st.stop()
+# ---------------------------------------------------------------- granularity (other filters: sidebar)
+freq = st.selectbox("Granularity", list(FREQ_LABELS), index=1, format_func=FREQ_LABELS.get)
+filters = ()  # global sidebar filters are already part of every memo key
 
 series_full = memo("series", lambda d, fr, _f: eda.total_demand(d, fr), df, freq, filters)
 series, dropped = eda.drop_incomplete_last(series_full, df["date"].max(), freq)

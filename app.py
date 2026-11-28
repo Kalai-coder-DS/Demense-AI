@@ -12,6 +12,7 @@ import streamlit as st
 
 from demandsense.config import APP_NAME
 from ui.components import sidebar_status
+from ui.filters import render_sidebar_filters
 from ui.pages_registry import PAGES
 from ui.state import init_state
 from ui.theme import apply_theme
@@ -29,5 +30,6 @@ for i, spec in enumerate(PAGES):
     )
 
 navigation = st.navigation(sections)
+render_sidebar_filters()
 sidebar_status()
 navigation.run()

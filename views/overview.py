@@ -11,6 +11,7 @@ from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
 from ui import state as S
 from ui.components import chart_card, info_card, kpi_row, page_header, ranked_bars, table
+from ui.filters import filter_caption, filtered_data
 from ui.memo import memo
 from ui.pages_registry import get_page
 
@@ -47,7 +48,8 @@ if not S.has_dataset():
         st.write("")
     st.stop()
 
-df = st.session_state[S.PROCESSED_DF]
+filter_caption()
+df = filtered_data()
 k = memo("kpis", eda.compute_kpis, df)
 patterns = memo("patterns_W", product_patterns, df, "W")
 attention = attention_list(patterns)

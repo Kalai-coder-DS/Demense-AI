@@ -17,6 +17,7 @@ from demandsense.utils.formatting import compact_number, percent
 from ui import charts, html
 from ui import state as S
 from ui.components import chart_card, info_card, page_header, table
+from ui.filters import data_signature, filter_caption, filtered_data
 from ui.forecast_view import LEADERBOARD_COLUMNS, LEADERBOARD_NUMERIC, PERIOD_NAME, fmt_pct, leaderboard_rows
 from ui.pages_registry import get_page
 
@@ -28,8 +29,9 @@ if not S.has_dataset():
     st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
     st.stop()
 
-df = st.session_state[S.PROCESSED_DF]
-sig = st.session_state[S.PROCESSED_SIG]
+filter_caption()
+df = filtered_data()
+sig = data_signature()
 
 # ---------------------------------------------------------------- metric guide
 with st.expander("What the metrics mean", expanded=False, icon=":material/help:"):

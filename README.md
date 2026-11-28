@@ -4,7 +4,7 @@
 
 DemandSense AI turns historical sales data into validated datasets, exploratory insights, backtested demand forecasts and inventory planning suggestions, all in a warm, minimal analytics dashboard.
 
-> **Status:** Phase 5 of 10 complete (forecasting interface). Pages for modules not yet built state which phase delivers them and show no numbers until then.
+> **Status:** Phase 6 of 10 complete (inventory intelligence + global filters). Pages for modules not yet built state which phase delivers them and show no numbers until then.
 
 ---
 
@@ -145,6 +145,42 @@ Per product: prepare a regular series → backtest every candidate model → cho
 
 CSV downloads are protected against spreadsheet formula injection: text cells starting with `= + - @` are neutralised.
 
+## Global filters
+
+A **Filters** panel in the sidebar covers the date range, products, and country/region, category and store when those columns are mapped. It applies to Overview, Explore, Forecast, Evaluation and Inventory.
+- Each page shows a *Filtered: …* note when filters are active.
+- Cached results are keyed on the live filters, so a filtered view never shows unfiltered numbers.
+- Loading a new dataset resets the filters.
+
+## Inventory intelligence (Phase 6)
+
+**Inputs:**
+- Current stock and lead time come from mapped columns if present. Otherwise the user enters them; **nothing is assumed**.
+- Policy settings: service level, review period, overstock threshold, MOQ and pack size.
+
+| Quantity | Formula |
+|---|---|
+| Lead-time demand (LTD) | Sum of the daily forecast over the lead time *L* (months use their real length) |
+| Forecast error σ | RMSE of the recommended model's **out-of-sample backtest errors** per period |
+| Safety stock | *z* × σ × √(L ÷ days per period), where *z* = normal quantile of the service level |
+| Reorder point | LTD + safety stock |
+| Order-up-to | Expected demand over *L + R* + *z* × σ × √((L+R) ÷ days per period) |
+| Suggested order | Order-up-to − (stock + on order), when that position is ≤ the reorder point; rounded up to the pack size and at least the MOQ |
+| Stockout risk | P(lead-time demand > stock + on order) under a normal approximation. **Not shown for intermittent/lumpy demand.** |
+| Status | Stockout likely (position < LTD) · Reorder now (≤ ROP) · Overstock (cover > threshold) · Healthy |
+
+**Single product view:** KPIs, the projected stock without new orders (with an uncertainty band, the reorder point and safety-stock lines), a recommendation in plain English, and the full calculation breakdown.
+
+**All products view:** an editable stock table with a progress bar, status counts, a plan table with pills, and a CSV download.
+
+Assumptions are listed on the page:
+- fixed lead time
+- roughly normal, independent errors
+- periodic review
+- costs are not optimised
+
+All outputs are planning suggestions.
+
 ## Sample dataset
 
 The app's sample is a subset of **[UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)** (CC BY 4.0): real transactions from a UK online retailer, Dec 2009 – Dec 2011. To create it:
@@ -172,7 +208,7 @@ pytest --cov=demandsense     # with coverage
 - [x] Phase 3 — Exploratory data analysis
 - [x] Phase 4 — Forecasting engine
 - [x] Phase 5 — Forecasting interface
-- [ ] Phase 6 — Inventory intelligence
+- [x] Phase 6 — Inventory intelligence
 - [ ] Phase 7 — Product intelligence & reports
 - [ ] Phase 8 — UI/UX polish
 - [ ] Phase 9 — Testing & performance

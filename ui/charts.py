@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
@@ -356,4 +357,56 @@ def strategy_bars(summary, height: int = 280) -> go.Figure:
         yaxis_tickformat=".0%",
         yaxis_title="Median WAPE (last fold)",
     )
+    return fig
+
+
+# ---------------------------------------------------------------- Phase 6 chart
+def stock_projection_chart(
+    projection,
+    start_date,
+    reorder_point: float,
+    safety_stock: float,
+    lead_time_days: int,
+    level: float,
+    height: int = 360,
+) -> go.Figure:
+    """Expected stock if no order is placed, with an uncertainty band and policy lines."""
+    dates = [start_date + pd.Timedelta(days=int(d)) for d in projection["day"]]
+    fig = go.Figure()
+    fig.add_scatter(
+        x=dates, y=projection["upper"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"
+    )
+    fig.add_scatter(
+        x=dates,
+        y=projection["lower"],
+        mode="lines",
+        line=dict(width=0),
+        fill="tonexty",
+        fillcolor=_rgba(P.lavender, 0.18),
+        name=f"{level:.0%} range",
+    )
+    fig.add_scatter(
+        x=dates,
+        y=projection["expected"],
+        mode="lines",
+        name="Expected stock (no new orders)",
+        line=dict(color=P.sage, width=2.6),
+    )
+    fig.add_hline(
+        y=reorder_point,
+        line=dict(color=P.amber, dash="dash", width=1.6),
+        annotation_text="Reorder point",
+        annotation_position="top left",
+    )
+    fig.add_hline(
+        y=safety_stock,
+        line=dict(color=P.terracotta, dash="dot", width=1.4),
+        annotation_text="Safety stock",
+        annotation_position="bottom left",
+    )
+    fig.add_hline(y=0, line=dict(color=P.muted, width=1))
+    fig.add_vline(
+        x=start_date + pd.Timedelta(days=lead_time_days), line=dict(color=P.muted, dash="dot", width=1)
+    )
+    fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title="Units in stock")
     return fig

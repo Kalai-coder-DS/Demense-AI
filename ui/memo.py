@@ -34,7 +34,11 @@ def memo(name: str, fn: Callable[..., T], *args, **kwargs) -> T:
     argument so different filters get different keys.
     """
     store: dict = st.session_state.setdefault(_STORE, {})
-    sig = st.session_state.get(S.PROCESSED_SIG)
+    from ui.filters import current_filters  # local import: filters imports memo
+
+    # Results depend on the processed dataset AND the live sidebar filters (read directly,
+    # so correctness never depends on the order in which the app shell ran).
+    sig = (st.session_state.get(S.PROCESSED_SIG), repr(sorted(current_filters().items())))
     key = (
         name,
         repr(sig),

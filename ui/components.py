@@ -23,7 +23,7 @@ def _render(markup: str) -> None:
 def page_header(page: PageSpec) -> None:
     """Section eyebrow, page title and one-line summary."""
     _render(f'<div class="ds-eyebrow">{escape(page.section)}</div>')
-    st.title(page.title)
+    st.title(page.title, anchor=False)  # no link icon next to page titles
     _render(f'<div class="ds-subtitle">{escape(page.summary)}</div>')
 
 
