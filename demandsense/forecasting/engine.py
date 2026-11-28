@@ -1,0 +1,151 @@
+"""Forecasting engine: backtest candidates, choose a model, refit, forecast.
+
+Every candidate is evaluated with the same rolling-origin backtest (leaderboard).
+
+Strategies
+  "combination" (default)  use the naive + MA + ETS average. Chosen from evidence:
+                           per-product "best model" selection overfits short backtests.
+  "best"                   pick the lowest pooled WAPE; if a simpler model is within
+                           the tolerance (2% relative), prefer the simpler one.
+
+The chosen model is re-fitted on the FULL history and forecasts the horizon.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import pandas as pd
+
+from demandsense.config import FORECAST
+from demandsense.exceptions import InsufficientDataError
+from demandsense.forecasting.backtest import BacktestResult, backtest, plan_folds
+from demandsense.forecasting.base import Forecaster, ForecastResult
+from demandsense.forecasting.baselines import Combination, MovingAverage, Naive, SeasonalNaive
+from demandsense.forecasting.ets import ETS
+from demandsense.forecasting.regression import RandomForest, RidgeRegression
+from demandsense.forecasting.timeseries import MAX_HORIZON, PreparedSeries, prepare_series
+
+MODEL_CLASSES: dict[str, type[Forecaster]] = {
+    "naive": Naive,
+    "seasonal_naive": SeasonalNaive,
+    "moving_average": MovingAverage,
+    "ets": ETS,
+    "ridge": RidgeRegression,
+    "random_forest": RandomForest,
+    "combination": Combination,
+}
+DEFAULT_MODELS = ("naive", "seasonal_naive", "moving_average", "ets", "ridge", "combination")  # RF is opt-in
+STRATEGIES = ("combination", "best")
+COMBINATION_REASON = (
+    "Default strategy: an equal-weight average of naive, moving average and ETS. On the 50-product "
+    "Online Retail II sample, scored on data never used for any choice, this combination had the lowest "
+    "median WAPE in all four tested settings and beat the naive baseline on 56–82% of products, while "
+    "picking a separate best model per product beat naive on only 46–72%. See docs/model_evaluation.md."
+)
+
+
+@dataclass
+class ForecastRun:
+    series: PreparedSeries
+    horizon: int
+    folds: int
+    results: list[BacktestResult]
+    chosen: str
+    reason: str
+    forecast: ForecastResult
+    warnings: list[str] = field(default_factory=list)
+
+    def leaderboard(self) -> pd.DataFrame:
+        rows = []
+        for r in self.results:
+            m = r.metrics
+            rows.append(
+                {
+                    "Model": r.model,
+                    "WAPE": m.wape if m else None,
+                    "MAE": m.mae if m else None,
+                    "RMSE": m.rmse if m else None,
+                    "MAPE": m.mape if m else None,
+                    "MASE": m.mase if m else None,
+                    "Bias": m.bias if m else None,
+                    "Folds": len(r.folds),
+                    "Chosen": r.model == self.chosen,
+                    "Note": r.error or "",
+                }
+            )
+        return pd.DataFrame(rows).sort_values("WAPE", na_position="last").reset_index(drop=True)
+
+
+def make_factory(key: str, freq: str, season: int):
+    cls = MODEL_CLASSES[key]
+    return lambda: cls(freq=freq, season=season)
+
+
+def select_model(results: list[BacktestResult], tolerance: float) -> tuple[BacktestResult, str]:
+    scored = [r for r in results if r.metrics is not None and r.metrics.wape is not None]
+    if not scored:
+        raise InsufficientDataError("No model could be evaluated on this history.")
+    best = min(scored, key=lambda r: r.metrics.wape)
+    near = [r for r in scored if r.metrics.wape <= best.metrics.wape * (1 + tolerance)]
+    chosen = min(near, key=lambda r: (r.complexity, r.metrics.wape))
+    if chosen is best:
+        reason = f"{best.model} had the lowest backtest WAPE ({best.metrics.wape:.1%})."
+    else:
+        reason = (
+            f"{chosen.model} (WAPE {chosen.metrics.wape:.1%}) is within {tolerance:.0%} of the most accurate "
+            f"model, {best.model} ({best.metrics.wape:.1%}), and is simpler, so it was preferred."
+        )
+    naive = next((r for r in scored if r.model == Naive.name), None)
+    if naive and chosen is not naive and chosen.metrics.wape >= naive.metrics.wape:
+        reason += " Note: it does not beat the naive baseline."
+    return chosen, reason
+
+
+def run_forecast(
+    df: pd.DataFrame,
+    product_id: str,
+    freq: str = "W",
+    horizon: int | None = None,
+    models: tuple[str, ...] = DEFAULT_MODELS,
+    folds: int | None = None,
+    store: str | None = None,
+    strategy: str = "combination",
+) -> ForecastRun:
+    series = prepare_series(df, product_id, freq, store)
+    y, season = series.y, series.season
+    horizon = horizon or FORECAST.default_horizon[freq]
+    warnings = list(series.notes)
+    if horizon > MAX_HORIZON[freq]:
+        raise ValueError(f"Horizon {horizon} exceeds the maximum of {MAX_HORIZON[freq]} for this frequency.")
+    if horizon > len(y) // 3:
+        warnings.append(
+            f"The horizon ({horizon}) is long relative to the history ({len(y)} periods); "
+            "treat later forecast periods with extra caution."
+        )
+
+    n_folds = plan_folds(len(y), horizon, folds or FORECAST.backtest_folds, min_train=max(8, horizon))
+    if n_folds < (folds or FORECAST.backtest_folds):
+        warnings.append(
+            f"History allows only {n_folds} backtest fold(s); accuracy estimates are less certain."
+        )
+
+    results = [backtest(y, make_factory(k, freq, season), horizon, n_folds) for k in models]
+    skipped = [r.model for r in results if r.metrics is None]
+    if skipped:
+        warnings.append(f"Not evaluated (too little history): {', '.join(skipped)}.")
+    if strategy not in STRATEGIES:
+        raise ValueError(f"strategy must be one of {STRATEGIES}")
+    combo = next((r for r in results if r.model == Combination.name and r.metrics is not None), None)
+    if strategy == "combination" and combo is not None:
+        chosen, reason = combo, COMBINATION_REASON
+    else:
+        chosen, reason = select_model(results, FORECAST.simplicity_tolerance)
+        if strategy == "combination":
+            warnings.append(
+                "The combination could not be evaluated on this history; used the best single model."
+            )
+
+    key = next(k for k in models if MODEL_CLASSES[k].name == chosen.model)
+    final = make_factory(key, freq, season)().fit(y).predict(horizon)
+    return ForecastRun(series, horizon, n_folds, results, chosen.model, reason, final, warnings)

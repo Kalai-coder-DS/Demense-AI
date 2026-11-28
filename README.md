@@ -4,7 +4,7 @@
 
 DemandSense AI turns historical sales data into validated datasets, exploratory insights, backtested demand forecasts and inventory planning suggestions, all in a warm, minimal analytics dashboard.
 
-> **Status:** Phase 3 of 10 complete (exploratory data analysis). Pages for modules not yet built state which phase delivers them and show no numbers until then.
+> **Status:** Phase 4 of 10 complete (forecasting engine). The forecasting *interface* arrives in Phase 5. Pages for modules not yet built state which phase delivers them and show no numbers until then.
 
 ---
 
@@ -110,6 +110,25 @@ Design choices worth noting:
 - An **incomplete final week/month** is left off trend charts so it doesn't look like a sudden drop.
 - Every chart caption is generated from the computed numbers, not written by hand.
 
+## Forecasting engine (Phase 4)
+
+Per product: prepare a regular series → backtest every candidate model → choose → re-fit on the full history → forecast.
+
+- **Series preparation:**
+  - The series starts at the product's first sale, and later periods with no sales count as 0.
+  - An incomplete final period is dropped.
+  - Too little history raises a clear error.
+- **Models:** naive, seasonal naive, moving average, ETS (written out explicitly with AICc model choice and simulated 80% prediction intervals), ridge regression, random forest (optional), and a **combination** (average of naive, moving average and ETS).
+- **Validation:**
+  - Rolling-origin backtest: chronological and never shuffled, re-fitted in each fold.
+  - A test *poisons* all data after the first cutoff and checks that fold-1 forecasts don't change. That proves no future leakage, for every model.
+- **Metrics:** MAE, RMSE, WAPE (primary), MAPE (non-zero actuals only, with the excluded count reported), MASE and bias.
+- **Default strategy: the combination.**
+  - On the real sample, picking a "best" model per product overfit the short backtest. On unseen data it beat naive on only 46–72% of products.
+  - The combination beat naive on 56–82%, and had the lowest median error in all four tested settings.
+  - Full write-up: [`docs/model_evaluation.md`](docs/model_evaluation.md). The "best model" strategy is still available.
+- Forecasts are clipped at zero, and only ETS shows prediction intervals. No interval is shown for models that cannot justify one.
+
 ## Sample dataset
 
 The app's sample is a subset of **[UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)** (CC BY 4.0): real transactions from a UK online retailer, Dec 2009 – Dec 2011. To create it:
@@ -135,7 +154,7 @@ pytest --cov=demandsense     # with coverage
 - [x] Phase 1 — Project foundation
 - [x] Phase 2 — Data ingestion & validation
 - [x] Phase 3 — Exploratory data analysis
-- [ ] Phase 4 — Forecasting engine
+- [x] Phase 4 — Forecasting engine
 - [ ] Phase 5 — Forecasting interface
 - [ ] Phase 6 — Inventory intelligence
 - [ ] Phase 7 — Product intelligence & reports

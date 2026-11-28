@@ -70,6 +70,7 @@ class ForecastSettings:
     default_horizon: dict[str, int] | None = None  # filled in __post_init__
     backtest_folds: int = 3
     random_seed: int = 42
+    interval_level: float = 0.80  # prediction-interval coverage shown for models that support it
     # When two models' WAPE differ by less than this fraction, prefer the simpler one.
     simplicity_tolerance: float = 0.02
 
