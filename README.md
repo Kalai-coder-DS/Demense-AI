@@ -7,8 +7,11 @@
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-14B8A6)
 ![Tests](https://img.shields.io/badge/tests-268%20%2B%2052%20perf-0F766E)
 ![License](https://img.shields.io/badge/license-MIT-475569)
+[![Live demo](https://img.shields.io/badge/live%20demo-Streamlit-0F766E)](https://demense-ai.streamlit.app)
 
 DemandSense AI takes a business's sales history (CSV or Excel), checks and cleans it transparently, explores demand patterns, forecasts each product with models evaluated on held-out history, and turns those forecasts into inventory planning suggestions. All of it runs in one Streamlit app, with downloadable PDF and CSV reports.
+
+**Try it live:** [demense-ai.streamlit.app](https://demense-ai.streamlit.app). Click *Try it with sample data* on the Overview page.
 
 > Forecasts are statistical estimates evaluated on past data. They are planning aids, not guarantees.
 
