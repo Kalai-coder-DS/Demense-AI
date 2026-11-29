@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 (2026-11-29)
+
+Ready for online deployment.
+
+- **Try it with sample data:** one click on any empty page loads and processes the bundled sample with the Data page's recommended options (same pipeline, same session state), so first-time visitors see results immediately.
+- Streamlit pinned to `>=1.46,<2`, as Streamlit Community Cloud recommends.
+- `docs/deployment.md`: Streamlit Community Cloud guide, resource limits and update flow.
+- Fix: the raw-data preview no longer fails on columns that mix numbers and text (for example Excel product codes `85123` and `79323P`).
+
 ## 1.1.0 (2026-11-29)
 
 UI/UX redesign with the Teal + Mist Gray + Charcoal + Soft Aqua design system. No change to data processing, forecasting, metrics or inventory calculations.

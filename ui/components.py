@@ -62,7 +62,10 @@ def require_dataset(action: str) -> None:
     """Consistent empty state: explain what is needed, link to the Data page, stop the page."""
     if has_dataset():
         return
+    from ui.quickstart import sample_button  # local import avoids a cycle
+
     st.info(f"Load and process a dataset on the Data page to {action}.", icon=":material/database:")
+    sample_button(f"sample_{action}")
     st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
     st.stop()
 

@@ -14,13 +14,18 @@ from ui.components import chart_card, info_card, kpi_row, next_steps, page_heade
 from ui.filters import filter_caption, filtered_data
 from ui.memo import memo
 from ui.pages_registry import get_page
+from ui.quickstart import sample_button
 
 page = get_page("views/overview.py")
 page_header(page)
 
 if not S.has_dataset():
     st.info("No dataset loaded yet. KPIs and charts appear here once data is loaded and processed.")
-    st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
+    b1, b2 = st.columns([1, 3], vertical_alignment="center")
+    with b1:
+        sample_button("overview_sample")
+    with b2:
+        st.page_link("views/data_management.py", label="Or upload your own data", icon=":material/upload:")
     st.subheader("How DemandSense works", anchor=False)
     steps = [
         (

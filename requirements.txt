@@ -1,5 +1,5 @@
 # Runtime dependencies. All are CPU-only; no GPU required.
-streamlit>=1.42,<2          # dashboard UI (st.navigation, st.logo, caching, upload)
+streamlit>=1.46,<2          # dashboard UI; 1.46+ for the dark [theme.sidebar] colours
 pandas>=2.2,<4              # data loading, validation, aggregation
 numpy>=1.26                 # numerical operations
 scikit-learn>=1.5           # regression models and metric helpers (Phase 4)
