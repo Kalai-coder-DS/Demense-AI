@@ -36,11 +36,11 @@ def kpi_row(cards: Sequence[dict]) -> None:
             _render(html.kpi_card(**kwargs))
 
 
-def info_card(title: str, body: str, icon: str | None = None, color: str = P.sage) -> None:
+def info_card(title: str, body: str, icon: str | None = None, color: str = P.primary) -> None:
     _render(html.info_card(title, body, icon, color))
 
 
-def ranked_bars(items: Sequence[tuple[str, float]], color: str = P.lavender, **kwargs) -> None:
+def ranked_bars(items: Sequence[tuple[str, float]], color: str = P.primary, **kwargs) -> None:
     _render(html.ranked_bars(items, color, **kwargs))
 
 
@@ -97,12 +97,12 @@ def sidebar_status() -> None:
                 f" · {n_filters} filter{'s' if n_filters != 1 else ''} on" if n_filters else ""
             )
             _render(
-                f'<div class="ds-status"><span class="ds-dot" style="background:{P.sage}"></span>'
+                f'<div class="ds-status"><span class="ds-dot" style="background:{P.accent}"></span>'
                 f"{name}<br><span style='margin-left:14px'>{escape(detail)}</span></div>"
             )
         else:
             _render(
-                f'<div class="ds-status"><span class="ds-dot" style="background:{P.amber}"></span>'
+                f'<div class="ds-status"><span class="ds-dot" style="background:{P.warning}"></span>'
                 "No dataset loaded</div>"
             )
         st.caption(f"{APP_NAME} v{__version__}")

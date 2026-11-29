@@ -41,28 +41,28 @@ kpi_row(
             label="Units",
             value=compact_number(df["quantity"].sum()),
             icon="units",
-            color=P.lavender,
+            color=P.slate,
             spark=series.iloc[-12:].tolist(),
         ),
         dict(
             label=f"Median per {period}",
             value=compact_number(dist.median),
             icon="activity",
-            color=P.teal,
+            color=P.accent,
             comparison=f"mean {compact_number(dist.mean)}",
         ),
         dict(
             label="Variability (CV)",
             value=f"{dist.cv:.2f}" if dist.cv is not None else "—",
             icon="layers",
-            color=P.amber,
+            color=P.warning,
             comparison=f"std ÷ mean of {period}ly totals",
         ),
         dict(
             label="Products in view",
             value=f"{df['product_id'].nunique():,}",
             icon="box",
-            color=P.sage,
+            color=P.primary,
             comparison=f"{len(series):,} {period}s",
         ),
     ]
@@ -81,7 +81,8 @@ with tabs[0]:
     outliers = eda.robust_outliers(series, OUTLIER_WINDOW[freq])
     with chart_card(
         f"{FREQ_LABELS[freq]} demand",
-        f"Shaded line = demand; dashed = trailing {win_label} average; amber dots = unusual periods.",
+        f"Slate line = demand; teal line = trailing {win_label} average; "
+        "amber dots = spikes, coral dots = unusual dips.",
     ):
         st.plotly_chart(
             charts.trend_chart(series, eda.moving_average(series, win), f"{win_label} average", outliers),
@@ -126,7 +127,7 @@ with tabs[1]:
                 charts.rounded_bars(
                     show["group"],
                     show["units"],
-                    color=P.teal,
+                    color=P.accent,
                     horizontal=True,
                     height=max(220, 32 * len(show)),
                 ),
@@ -262,7 +263,7 @@ if has_promo:
                 st.info("Not enough promotion and non-promotion days to compare.")
             else:
                 st.plotly_chart(
-                    charts.rounded_bars(list(up.index), list(up["mean"]), color=P.terracotta),
+                    charts.rounded_bars(list(up.index), list(up["mean"]), color=P.accent),
                     config=charts.PLOTLY_CONFIG,
                 )
                 base, promo = up.loc["No promotion", "mean"], up.loc["Promotion", "mean"]

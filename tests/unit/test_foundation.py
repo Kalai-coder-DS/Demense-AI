@@ -34,14 +34,39 @@ def test_palette_colours_are_valid_hex():
 
 def test_palette_matches_brief():
     p = config.PALETTE
-    assert (p.background, p.card, p.sidebar) == ("#F8F5EF", "#FFFFFF", "#F0EBE2")
-    assert (p.sage, p.terracotta, p.lavender) == ("#66866F", "#D98266", "#A997C8")
+    assert (p.background, p.card, p.sidebar) == ("#F1F5F4", "#FFFFFF", "#172B2B")
+    assert (p.primary, p.accent, p.highlight) == ("#0F766E", "#14B8A6", "#99F6E4")
+    assert (p.text, p.muted, p.slate, p.border) == ("#1F2937", "#64748B", "#475569", "#E2E8E5")
+    assert (p.warning, p.danger) == ("#F59E0B", "#F97373")
     assert len(set(p.series)) == len(p.series)
+
+
+def test_chart_colour_roles_follow_brief():
+    p = config.PALETTE
+    assert (p.history, p.forecast, p.interval, p.trend) == (p.muted, p.primary, p.highlight, p.accent)
+    assert (p.spike, p.anomaly, p.comparison) == (p.warning, p.danger, p.slate)
+    # warning colours are reserved for real alerts, never used for neutral categories
+    assert p.warning not in p.series and p.danger not in p.series
+
+
+def test_palette_avoids_purple_wine_and_navy():
+    def hue_sat(hex_colour):
+        import colorsys
+
+        r, g, b = (int(hex_colour[i : i + 2], 16) / 255 for i in (1, 3, 5))
+        h, _, s = colorsys.rgb_to_hls(r, g, b)
+        return h * 360, s
+
+    for name, value in vars(config.PALETTE).items():
+        hue, sat = hue_sat(value)
+        if sat > 0.35:  # greys / slates are fine
+            assert not 225 <= hue <= 345, f"{name}={value} is in the purple / wine / navy range"
 
 
 def test_streamlit_theme_matches_palette():
     toml = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
-    assert f'primaryColor = "{config.PALETTE.sage}"' in toml
+    assert f'primaryColor = "{config.PALETTE.primary}"' in toml
+    assert "[theme.sidebar]" in toml and f'backgroundColor = "{config.PALETTE.sidebar}"' in toml
     assert f'backgroundColor = "{config.PALETTE.background}"' in toml
     assert f"maxUploadSize = {config.DATA.max_upload_mb}" in toml
 

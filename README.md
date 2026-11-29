@@ -3,10 +3,10 @@
 **Intelligent demand forecasting and inventory analytics: from raw sales data to backtested forecasts and reorder decisions.**
 
 [![CI](https://github.com/Kalai-coder-DS/Demense-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Kalai-coder-DS/Demense-AI/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.11%2B-66866F)
-![Streamlit](https://img.shields.io/badge/UI-Streamlit-D98266)
-![Tests](https://img.shields.io/badge/tests-261%20%2B%2052%20perf-5D9C95)
-![License](https://img.shields.io/badge/license-MIT-A997C8)
+![Python](https://img.shields.io/badge/python-3.11%2B-0F766E)
+![Streamlit](https://img.shields.io/badge/UI-Streamlit-14B8A6)
+![Tests](https://img.shields.io/badge/tests-264%20%2B%2052%20perf-0F766E)
+![License](https://img.shields.io/badge/license-MIT-475569)
 
 DemandSense AI takes a business's sales history (CSV or Excel), checks and cleans it transparently, explores demand patterns, forecasts each product with models evaluated on held-out history, and turns those forecasts into inventory planning suggestions. All of it runs in one Streamlit app, with downloadable PDF and CSV reports.
 
@@ -33,7 +33,7 @@ DemandSense AI takes a business's sales history (CSV or Excel), checks and clean
   - Reorder point, order quantity (MOQ and pack size), days of cover and stockout risk, with every assumption stated.
 - **Fast.** The full journey on **1,000,000 rows and 4,000 products takes about 6.5 s** on a 2-core laptop.
 - **Tested.**
-  - 261 everyday tests (unit, UI, end-to-end) and 52 performance and randomised robustness tests.
+  - 264 everyday tests (unit, UI, end-to-end) and 52 performance and randomised robustness tests.
   - CI on every push.
 
 ## Screenshots
@@ -129,7 +129,7 @@ Any CSV or Excel file with **a date, a product ID and a quantity** works. Option
 ## Testing
 
 ```bash
-pytest                          # 261 tests: unit, UI (AppTest), end-to-end
+pytest                          # 264 tests: unit, UI (AppTest), end-to-end
 pytest -m perf                  # 52 performance + randomised robustness tests
 python scripts/benchmark.py     # time every stage on 1M rows
 python scripts/run_backtest.py  # forecast accuracy across all sample products

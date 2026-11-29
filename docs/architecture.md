@@ -85,6 +85,7 @@ flowchart TD
 - **`app.py`:** page configuration, theme, global filters, sidebar status, and an error boundary. Unexpected errors show a friendly message, while Streamlit's own page-flow signals pass through.
 - **`ui/pages_registry.py`:** the single list of pages (title, icon, section, summary), used by navigation, headers and tests.
 - **`ui/html.py` + `ui/styles.py`:** design-system components as pure HTML builders, unit-tested: KPI cards with smooth sparklines and change pills, ranked bars, status pills, tables.
+- **Design system (v1.1):** Teal + Mist Gray + Charcoal + Soft Aqua. Colours are semantic tokens in `demandsense.config.Palette`, shared by the CSS, the Plotly template (`ui/charts.py`) and the PDF. Chart roles are fixed: history slate `#64748B`, forecast deep teal `#0F766E`, interval soft aqua `#99F6E4`, trend vibrant teal `#14B8A6`, spikes amber `#F59E0B`, anomalies coral `#F97373`, comparisons muted slate `#475569`. Amber and coral are reserved for genuine warnings and risks.
 - **`ui/charts.py`:** one Plotly template (smooth lines, rounded bars, thin donuts) and chart helpers that only plot the values they're given.
 - **`ui/memo.py`:** per-session result cache keyed on dataset signature + live filters + arguments, so a filtered view never shows unfiltered numbers.
 - **`ui/state.py`:** named session-state keys in pipeline stages. Changing an earlier stage resets the later ones.

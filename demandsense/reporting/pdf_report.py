@@ -80,7 +80,7 @@ def _styles():
             parent=base["Heading2"],
             fontName="Helvetica-Bold",
             fontSize=13,
-            textColor=_color(P.sage),
+            textColor=_color(P.primary),
             spaceBefore=10,
             spaceAfter=4,
         ),
@@ -110,9 +110,9 @@ def _table(columns, rows, styles, width):
     t.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), _color(P.sidebar)),
+                ("BACKGROUND", (0, 0), (-1, 0), _color(P.surface)),
                 ("LINEBELOW", (0, 0), (-1, 0), 0.6, _color(P.border)),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _color("#FBF9F5")]),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, _color("#FAFCFB")]),
                 ("LINEBELOW", (0, 1), (-1, -1), 0.25, _color(P.border)),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("TOPPADDING", (0, 0), (-1, -1), 3),
@@ -143,7 +143,7 @@ def _chart(chart: ReportChart, width: float, height: float = 62 * mm) -> Drawing
     plot = LinePlot()
     plot.x, plot.y, plot.width, plot.height = 32, 22, width - 44, height - 46
     plot.data = data
-    palette = [P.sage, P.terracotta, P.lavender, P.teal]
+    palette = [P.history, P.forecast, P.slate, P.accent]  # history, forecast, comparisons
     for i in range(len(data)):
         plot.lines[i].strokeColor = _color(palette[i % len(palette)])
         plot.lines[i].strokeWidth = 1.4 if i == 0 else 2.4
@@ -155,7 +155,7 @@ def _chart(chart: ReportChart, width: float, height: float = 62 * mm) -> Drawing
         axis.labels.fillColor = _color(P.muted)
         axis.strokeColor = _color(P.border)
     plot.yValueAxis.valueMin = 0
-    plot.yValueAxis.gridStrokeColor = _color("#EFEAE1")
+    plot.yValueAxis.gridStrokeColor = _color(P.grid)
     plot.yValueAxis.visibleGrid = True
     d.add(plot)
     if len(series) > 1:

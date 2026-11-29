@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 (2026-11-29)
+
+UI/UX redesign with the Teal + Mist Gray + Charcoal + Soft Aqua design system. No change to data processing, forecasting, metrics or inventory calculations.
+
+- Semantic colour tokens in `demandsense/config.py` (`primary`, `accent`, `highlight`, `warning`, `danger`, chart roles `history` / `forecast` / `interval` / `trend` / `spike` / `anomaly` / `comparison`).
+- Deep charcoal sidebar with a teal active page, light logo, `[theme.sidebar]` in `config.toml` plus a CSS fallback.
+- White cards with a thin accent line on KPI cards; teal buttons, focus rings, inputs, tabs and multiselect tags; alerts coloured by kind (info, success, warning, error).
+- Charts: slate history, deep-teal dashed forecast, aqua interval band, teal trend lines, amber spikes and coral dips, a "Forecast starts" marker, axis titles and readable date ticks on a white background.
+- Tables with a tinted header, soft alternating rows and a teal hover; status pills with AA-contrast text.
+- PDF report uses the same palette.
+- Tests: palette and chart-role checks, a no purple / wine / navy check, and WCAG AA contrast checks for the main text pairs.
+
 ## 1.0.0 (2026-11-29)
 
 First complete release, built in ten phases:

@@ -5,4 +5,4 @@ import Streamlit, so every function can be unit-tested and reused outside
 the dashboard (for example from a notebook, a script or a future API).
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

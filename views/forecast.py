@@ -126,7 +126,7 @@ kpi_row(
             label="Model",
             value=displayed.split(" (")[0],
             icon="activity",
-            color=P.lavender,
+            color=P.slate,
             comparison="recommended"
             if displayed == recommended.model
             else f"recommended: {recommended.model}",
@@ -135,7 +135,7 @@ kpi_row(
             label=f"Forecast, next {horizon} {period}s",
             value=compact_number(total_fc),
             icon="trend",
-            color=P.terracotta,
+            color=P.primary,
             change=change,
             comparison=f"vs last {horizon} {period}s",
             spark=forecast.mean.tolist(),
@@ -144,14 +144,14 @@ kpi_row(
             label="Backtest error (WAPE)",
             value=percent(m.wape) if m.wape is not None else "—",
             icon="check",
-            color=P.teal,
+            color=P.accent,
             comparison=f"MAE {compact_number(m.mae)} units per {period} · {len(shown.folds)} folds",
         ),
         dict(
             label="Bias",
             value=percent(m.bias, signed=True) if m.bias is not None else "—",
             icon="layers",
-            color=P.amber,
+            color=P.warning,
             comparison="over-forecasting" if (m.bias or 0) > 0 else "under-forecasting",
         ),
     ]
@@ -169,7 +169,7 @@ with chart_card(title, f"{FREQ_LABELS[freq]} demand, forecast for the next {hori
     st.plotly_chart(charts.forecast_chart(hist, forecast, bt), config=charts.PLOTLY_CONFIG)
     if forecast.lower is not None:
         st.caption(
-            f"Shaded band: {forecast.interval_level:.0%} prediction interval. "
+            f"Aqua band: {forecast.interval_level:.0%} prediction interval. "
             "If the model's assumptions hold, "
             f"actual demand should fall inside it about {round(forecast.interval_level * 10)} times in 10."
         )

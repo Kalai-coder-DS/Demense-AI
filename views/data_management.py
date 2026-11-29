@@ -25,6 +25,7 @@ from demandsense.validation.profile import profile_columns, summarize
 from ui import html
 from ui import state as S
 from ui.components import chart_card, kpi_row, next_steps, page_header, table
+from ui.frames import arrow_safe
 from ui.pages_registry import get_page
 
 NOT_MAPPED = "— not mapped —"
@@ -118,20 +119,20 @@ st.write("")
 summary = summarize(raw)
 kpi_row(
     [
-        dict(label="Rows", value=f"{summary.rows:,}", icon="layers", color=P.sage),
-        dict(label="Columns", value=str(summary.columns), icon="database", color=P.teal),
+        dict(label="Rows", value=f"{summary.rows:,}", icon="layers", color=P.primary),
+        dict(label="Columns", value=str(summary.columns), icon="database", color=P.accent),
         dict(
             label="Missing cells",
             value=percent(summary.missing_pct),
             icon="alert",
-            color=P.amber,
+            color=P.warning,
             comparison=f"{summary.missing_cells:,} empty cells",
         ),
         dict(
             label="Duplicate rows",
             value=f"{summary.duplicate_rows:,}",
             icon="file",
-            color=P.lavender,
+            color=P.slate,
             comparison="identical in every column",
         ),
     ]
@@ -140,7 +141,7 @@ st.write("")
 with chart_card("2 · Preview", f"{loaded.name} · " + " · ".join(loaded.notes)):
     tab_rows, tab_cols = st.tabs(["First 100 rows", "Columns & types"])
     with tab_rows:
-        st.dataframe(raw.head(100), hide_index=True)
+        st.dataframe(arrow_safe(raw.head(100)), hide_index=True)
     with tab_cols:
         prof = profile_columns(raw)
         prof["Missing %"] = prof["Missing %"].map(percent)
@@ -214,22 +215,22 @@ kpi_row(
             label="Usable rows",
             value=f"{report.usable_rows:,}",
             icon="check",
-            color=P.sage,
+            color=P.primary,
             comparison=f"of {report.total_rows:,} ({percent(usable_share)})",
         ),
-        dict(label="Products", value=f"{report.n_products:,}", icon="box", color=P.lavender),
+        dict(label="Products", value=f"{report.n_products:,}", icon="box", color=P.slate),
         dict(
             label="Date range",
             value=f"{(end - start).days + 1:,} days" if start is not None else "—",
             icon="calendar",
-            color=P.teal,
+            color=P.accent,
             comparison=f"{start:%d %b %Y} – {end:%d %b %Y}" if start is not None else "",
         ),
         dict(
             label="Issues found",
             value=str(len(report.issues)),
             icon="alert",
-            color=P.terracotta,
+            color=P.warning,
             comparison=f"{report.count('error')} errors · {report.count('warning')} warnings · "
             f"{report.count('info')} info",
         ),
@@ -323,21 +324,21 @@ kpi_row(
             label="Rows kept",
             value=f"{result.final_rows:,}",
             icon="check",
-            color=P.sage,
+            color=P.primary,
             comparison=f"{removed_rows:,} removed of {result.raw_rows:,}",
         ),
         dict(
             label="Units kept",
             value=compact_number(result.final_units),
             icon="units",
-            color=P.lavender,
+            color=P.slate,
             comparison=f"raw total {compact_number(result.raw_units)}",
         ),
         dict(
             label="Reconciliation",
             value="Balanced" if result.reconciles() else "Mismatch",
             icon="activity",
-            color=P.teal,
+            color=P.accent,
             comparison="raw units − removed = kept",
         ),
     ]

@@ -125,7 +125,7 @@ def test_css_uses_palette_and_defines_components():
         ".ds-spark",
     ):
         assert cls in CSS
-    assert "#F8F5EF" in CSS and "#66866F" in CSS
+    assert "#F1F5F4" in CSS and "#0F766E" in CSS and "#172B2B" in CSS
 
 
 def test_css_never_overrides_icon_font():
@@ -141,3 +141,34 @@ def test_page_content_clears_the_top_bar():
     pad = float(re.search(r"\.block-container \{ padding-top: ([\d.]+)rem", CSS).group(1))
     assert pad >= 4.0
     assert '[data-testid="stHeader"]' in CSS
+
+
+def _contrast(a: str, b: str) -> float:
+    def lum(h: str) -> float:
+        c = [int(h[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_key_text_colours_meet_wcag_aa():
+    from demandsense.config import PALETTE as P
+    from ui import styles
+
+    pairs = [
+        (P.text, P.card),
+        (P.text, P.background),
+        (P.muted, P.card),
+        ("#FFFFFF", P.primary),  # primary button
+        ("#042F2C", P.accent),  # primary button hover
+        (P.sidebar_text, P.sidebar),
+        (P.sidebar_muted, P.sidebar),
+        (P.slate, P.background),  # page subtitle
+        (styles.TEXT_GOOD, P.card),
+        (styles.TEXT_WARN, P.card),
+        (styles.TEXT_RISK, P.card),
+    ]
+    for fg, bg in pairs:
+        assert _contrast(fg, bg) >= 4.5, f"{fg} on {bg} is {_contrast(fg, bg):.2f}:1"

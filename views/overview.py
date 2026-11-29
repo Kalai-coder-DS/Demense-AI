@@ -23,22 +23,27 @@ if not S.has_dataset():
     st.page_link("views/data_management.py", label="Go to Data", icon=":material/arrow_forward:")
     st.subheader("How DemandSense works", anchor=False)
     steps = [
-        ("1 · Collect", "Upload historical sales (CSV/Excel) or use the sample dataset.", "upload", P.sage),
+        (
+            "1 · Collect",
+            "Upload historical sales (CSV/Excel) or use the sample dataset.",
+            "upload",
+            P.primary,
+        ),
         (
             "2 · Validate",
             "Check dates, products, quantities, missing values and duplicates.",
             "check",
-            P.teal,
+            P.accent,
         ),
-        ("3 · Analyse", "Explore trends, seasonality and product / category demand.", "activity", P.lavender),
+        ("3 · Analyse", "Explore trends, seasonality and product / category demand.", "activity", P.slate),
         (
             "4 · Forecast",
             "Backtest models chronologically and forecast future demand.",
             "trend",
-            P.terracotta,
+            P.primary,
         ),
-        ("5 · Plan stock", "Estimate reorder points, safety stock and stock-risk flags.", "box", P.amber),
-        ("6 · Report", "Export results as CSV or PDF for decision-makers.", "file", P.sage),
+        ("5 · Plan stock", "Estimate reorder points, safety stock and stock-risk flags.", "box", P.warning),
+        ("6 · Report", "Export results as CSV or PDF for decision-makers.", "file", P.primary),
     ]
     for start in (0, 3):
         cols = st.columns(3, gap="medium")
@@ -66,7 +71,7 @@ cards = [
         label="Total units sold",
         value=compact_number(k.total_units),
         icon="units",
-        color=P.lavender,
+        color=P.slate,
         change=k.growth,
         comparison="last 28 days vs prior",
         spark=k.weekly_spark,
@@ -78,7 +83,7 @@ if k.total_revenue is not None:
             label="Revenue",
             value=compact_number(k.total_revenue),
             icon="revenue",
-            color=P.terracotta,
+            color=P.accent,
             comparison="from mapped sales / price",
             spark=k.revenue_spark,
         )
@@ -88,7 +93,7 @@ cards.append(
         label="Avg daily demand",
         value=compact_number(k.avg_daily_units),
         icon="activity",
-        color=P.teal,
+        color=P.accent,
         comparison="units per calendar day",
     )
 )
@@ -97,7 +102,7 @@ cards.append(
         label="Products",
         value=f"{k.n_products:,}",
         icon="box",
-        color=P.sage,
+        color=P.primary,
         comparison=f"{k.n_locations} {k.location_label.lower()}" if k.n_locations else "",
     )
 )
@@ -109,21 +114,21 @@ kpi_row(
             label="Highly variable products",
             value=str(n_variable),
             icon="alert",
-            color=P.amber,
+            color=P.warning,
             comparison=f"of {k.n_products} (erratic or lumpy weekly demand)",
         ),
         dict(
             label="Declining products",
             value=str(int((patterns["trend"] == "Decreasing").sum())),
             icon="trend",
-            color=P.terracotta,
+            color=P.danger,
             comparison="significant downward weekly trend",
         ),
         dict(
             label="Products needing attention",
             value=str(len(attention)),
             icon="alert",
-            color=P.lavender,
+            color=P.slate,
             comparison="declining, variable or intermittent",
         ),
     ]
@@ -146,7 +151,7 @@ with right, chart_card("Top products by units", eda.describe_breakdown(top, "pro
         f"{g} · {n}" if "name" in top.columns and n else g
         for g, n in zip(top["group"], top.get("name", [""] * len(top)), strict=True)
     ]
-    ranked_bars(list(zip(labels, top["units"], strict=True)), color=P.lavender, value_format=compact_number)
+    ranked_bars(list(zip(labels, top["units"], strict=True)), color=P.primary, value_format=compact_number)
 
 st.write("")
 c1, c2 = st.columns([1, 1.7], gap="medium")

@@ -1,8 +1,14 @@
 """Plotly chart style shared by every page.
 
-One template = consistent look: white card background, light dashed grid,
-smooth (spline) lines with a soft area fill, rounded bars, thin donuts and a
-unified hover tooltip like the reference dashboards.
+One template = consistent look: white chart background, subtle dotted grid,
+readable date ticks, axis titles, smooth lines, rounded bars and a unified
+hover tooltip.
+
+Colour roles (Teal design system, see `Palette`):
+  historical demand  → Slate Gray     forecast        → Deep Teal
+  prediction interval→ Soft Aqua      trend / average → Vibrant Teal
+  demand spikes      → Warm Amber     anomalies / dips→ Soft Coral
+  secondary compare  → Muted Slate
 
 Chart helpers only *draw* data they are given; they never create values.
 """
@@ -22,16 +28,31 @@ TEMPLATE_NAME = "demandsense"
 _template = go.layout.Template(
     layout=go.Layout(
         font=dict(family="Inter, Segoe UI, sans-serif", size=12, color=P.text),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor=P.card,
+        plot_bgcolor=P.card,
         colorway=P.series,
-        margin=dict(l=8, r=8, t=24, b=8),
+        margin=dict(l=8, r=8, t=28, b=8),
         hovermode="x unified",
-        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor=P.border, font=dict(color=P.text, size=12)),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, title=None, font=dict(color=P.muted)),
-        xaxis=dict(showgrid=False, linecolor=P.border, tickfont=dict(color=P.muted), title=None),
+        hoverlabel=dict(bgcolor=P.card, bordercolor=P.border, font=dict(color=P.text, size=12)),
+        legend=dict(
+            orientation="h", yanchor="bottom", y=1.02, x=0, title=None, font=dict(color=P.text, size=12)
+        ),
+        xaxis=dict(
+            showgrid=False,
+            linecolor=P.border,
+            ticks="outside",
+            tickcolor=P.border,
+            tickfont=dict(color=P.muted),
+            title=dict(font=dict(color=P.muted, size=12)),
+            automargin=True,
+        ),
         yaxis=dict(
-            gridcolor="#EFEAE1", griddash="dot", zeroline=False, tickfont=dict(color=P.muted), title=None
+            gridcolor=P.grid,
+            griddash="dot",
+            zeroline=False,
+            tickfont=dict(color=P.muted),
+            title=dict(font=dict(color=P.muted, size=12)),
+            automargin=True,
         ),
         barcornerradius=8,
         bargap=0.35,
@@ -43,6 +64,27 @@ pio.templates[TEMPLATE_NAME] = _template
 def _rgba(hex_color: str, alpha: float) -> str:
     h = hex_color.lstrip("#")
     return f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{alpha})"
+
+
+def _date_axis(fig: go.Figure, title: str = "Date") -> None:
+    """Readable date ticks (e.g. 'Mar 2011') and an x-axis title for time charts."""
+    fig.update_xaxes(title_text=title, tickformat="%b %Y", hoverformat="%d %b %Y", nticks=8)
+
+
+def _forecast_start(fig: go.Figure, x) -> None:
+    """Dotted marker + label where history ends and the forecast begins."""
+    fig.add_vline(x=x, line=dict(color=P.slate, dash="dot", width=1.2))
+    fig.add_annotation(
+        x=x,
+        y=1,
+        yref="paper",
+        text="Forecast starts",
+        showarrow=False,
+        xanchor="left",
+        yanchor="bottom",
+        xshift=4,
+        font=dict(color=P.slate, size=11),
+    )
 
 
 def smooth_line(
@@ -73,7 +115,7 @@ def smooth_line(
 def rounded_bars(
     labels: Sequence,
     values: Sequence[float],
-    color: str = P.sage,
+    color: str = P.primary,
     horizontal: bool = False,
     height: int = 320,
 ) -> go.Figure:
@@ -99,7 +141,7 @@ def donut(labels: Sequence[str], values: Sequence[float], height: int = 300) -> 
             hole=0.64,
             sort=False,
             textinfo="none",
-            marker=dict(colors=P.series, line=dict(color="#FFFFFF", width=3)),
+            marker=dict(colors=P.series, line=dict(color=P.card, width=3)),
             hovertemplate="%{label}: %{value:,.0f} (%{percent})<extra></extra>",
         )
     )
@@ -116,11 +158,12 @@ PLOTLY_CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "se
 
 # ---------------------------------------------------------------- Phase 3 charts
 PATTERN_COLORS = {
-    "Smooth": P.sage,
-    "Erratic": P.amber,
-    "Intermittent": P.lavender,
-    "Lumpy": P.terracotta,
-    "Insufficient data": P.muted,
+    # Teal = easy to forecast; amber / coral = harder patterns that need attention.
+    "Smooth": P.primary,
+    "Intermittent": P.accent,
+    "Erratic": P.warning,
+    "Lumpy": P.danger,
+    "Insufficient data": "#94A3B8",
 }
 
 
@@ -132,16 +175,16 @@ def trend_chart(
     height: int = 340,
     y_title: str = "Units",
 ) -> go.Figure:
-    """Demand over time (smooth, filled) + optional trailing moving average and outlier markers."""
+    """Historical demand (slate, soft fill) + trailing average (teal) + spikes (amber) / dips (coral)."""
     fig = go.Figure()
     fig.add_scatter(
         x=series.index,
         y=series.values,
         name="Demand",
         mode="lines",
-        line=dict(color=P.sage, width=2, shape="spline", smoothing=0.6),
+        line=dict(color=P.history, width=2, shape="spline", smoothing=0.6),
         fill="tozeroy",
-        fillcolor=_rgba(P.sage, 0.10),
+        fillcolor=_rgba(P.history, 0.08),
     )
     if moving_avg is not None:
         fig.add_scatter(
@@ -149,25 +192,33 @@ def trend_chart(
             y=moving_avg.values,
             name=ma_label,
             mode="lines",
-            line=dict(color=P.terracotta, width=2.2, dash="dash", shape="spline"),
+            line=dict(color=P.trend, width=2.6, shape="spline"),
         )
     if outliers is not None and len(outliers):
-        fig.add_scatter(
-            x=outliers["period"],
-            y=outliers["value"],
-            name="Unusual",
-            mode="markers",
-            marker=dict(color=P.amber, size=9, line=dict(color="#FFFFFF", width=1.5)),
-        )
+        z = outliers["robust_z"] if "robust_z" in outliers else pd.Series(1.0, index=outliers.index)
+        for name, mask, color in (
+            ("Demand spike", z > 0, P.spike),
+            ("Unusual dip", z <= 0, P.anomaly),
+        ):
+            part = outliers[mask]
+            if len(part):
+                fig.add_scatter(
+                    x=part["period"],
+                    y=part["value"],
+                    name=name,
+                    mode="markers",
+                    marker=dict(color=color, size=9, line=dict(color=P.card, width=1.5)),
+                )
     fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title=y_title)
+    _date_axis(fig)
     return fig
 
 
 def profile_bars(labels, values, height: int = 280, y_title: str = "Avg units") -> go.Figure:
-    """Rounded bars; the highest bar is highlighted."""
+    """Rounded bars; the highest bar is highlighted in deep teal, the rest in soft aqua-teal."""
     values = list(values)
     top = max(range(len(values)), key=values.__getitem__) if values else -1
-    colors = [P.terracotta if i == top else P.sage for i in range(len(values))]
+    colors = [P.primary if i == top else "#5EEAD4" for i in range(len(values))]
     fig = go.Figure(
         go.Bar(x=list(labels), y=values, marker_color=colors, hovertemplate="%{x}: %{y:,.1f}<extra></extra>")
     )
@@ -176,7 +227,7 @@ def profile_bars(labels, values, height: int = 280, y_title: str = "Avg units") 
 
 
 def histogram(values, nbins: int = 40, height: int = 300, x_title: str = "Units per period") -> go.Figure:
-    fig = go.Figure(go.Histogram(x=list(values), nbinsx=nbins, marker_color=P.lavender, opacity=0.9))
+    fig = go.Figure(go.Histogram(x=list(values), nbinsx=nbins, marker_color=P.accent, opacity=0.9))
     fig.update_layout(
         template=TEMPLATE_NAME,
         height=height,
@@ -201,7 +252,7 @@ def year_lines(pivot, month_labels, height: int = 300) -> go.Figure:
             marker=dict(size=5),
             connectgaps=False,
         )
-    fig.update_layout(template=TEMPLATE_NAME, height=height)
+    fig.update_layout(template=TEMPLATE_NAME, height=height, xaxis_title="Month", yaxis_title="Units")
     return fig
 
 
@@ -236,7 +287,7 @@ def pattern_scatter(patterns, adi_cut: float, cv2_cut: float, height: int = 380)
 
 # ---------------------------------------------------------------- Phase 5 charts
 def forecast_chart(history, forecast, backtest=None, height: int = 400) -> go.Figure:
-    """History (sage), forecast (terracotta, dashed), interval band if any, backtest predictions (lavender).
+    """History (slate), forecast (deep teal, dashed), aqua interval band, backtest predictions (muted slate).
 
     `forecast` is a ForecastResult; `backtest` a DataFrame with period / forecast / fold columns.
     """
@@ -246,7 +297,7 @@ def forecast_chart(history, forecast, backtest=None, height: int = 400) -> go.Fi
         y=history.values,
         name="Actual demand",
         mode="lines",
-        line=dict(color=P.sage, width=2, shape="spline", smoothing=0.5),
+        line=dict(color=P.history, width=2, shape="spline", smoothing=0.5),
     )
     if forecast.lower is not None and forecast.upper is not None:
         level = f"{forecast.interval_level:.0%}" if forecast.interval_level else ""
@@ -264,7 +315,7 @@ def forecast_chart(history, forecast, backtest=None, height: int = 400) -> go.Fi
             mode="lines",
             line=dict(width=0),
             fill="tonexty",
-            fillcolor=_rgba(P.terracotta, 0.16),
+            fillcolor=_rgba(P.interval, 0.45),
             name=f"{level} prediction interval",
         )
     if backtest is not None and len(backtest):
@@ -276,7 +327,7 @@ def forecast_chart(history, forecast, backtest=None, height: int = 400) -> go.Fi
                 name="Backtest predictions",
                 legendgroup="bt",
                 showlegend=i == 0,
-                line=dict(color=P.lavender, width=1.8),
+                line=dict(color=P.comparison, width=1.6, dash="dot"),
                 marker=dict(size=4),
                 hovertemplate=f"Fold {fold}: %{{y:,.0f}}<extra></extra>",
             )
@@ -288,11 +339,12 @@ def forecast_chart(history, forecast, backtest=None, height: int = 400) -> go.Fi
         y=fy,
         name="Forecast",
         mode="lines+markers",
-        line=dict(color=P.terracotta, width=2.6, dash="dash"),
-        marker=dict(size=5),
+        line=dict(color=P.forecast, width=2.8, dash="dash"),
+        marker=dict(size=5, color=P.forecast),
     )
-    fig.add_vline(x=history.index[-1], line=dict(color=P.muted, dash="dot", width=1))
+    _forecast_start(fig, history.index[-1])
     fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title="Units")
+    _date_axis(fig)
     return fig
 
 
@@ -304,19 +356,21 @@ def actual_vs_predicted(preds, height: int = 320) -> go.Figure:
         y=preds["actual"],
         name="Actual",
         mode="lines+markers",
-        line=dict(color=P.sage, width=2),
+        line=dict(color=P.history, width=2),
         marker=dict(size=5),
     )
+    fold_colors = [P.primary, P.accent, "#134E4A", "#5EEAD4", P.slate]
     for i, (fold, part) in enumerate(preds.groupby("fold")):
         fig.add_scatter(
             x=part["period"],
             y=part["forecast"],
             name=f"Predicted (fold {fold})",
             mode="lines+markers",
-            line=dict(color=P.series[(i + 1) % len(P.series)], width=2, dash="dash"),
+            line=dict(color=fold_colors[i % len(fold_colors)], width=2, dash="dash"),
             marker=dict(size=5),
         )
     fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title="Units")
+    _date_axis(fig)
     return fig
 
 
@@ -332,14 +386,19 @@ def fold_error_bars(table, height: int = 320) -> go.Figure:
             hovertemplate=f"{model}<br>%{{x}}: %{{y:.1%}}<extra></extra>",
         )
     fig.update_layout(
-        template=TEMPLATE_NAME, height=height, barmode="group", yaxis_tickformat=".0%", yaxis_title="WAPE"
+        template=TEMPLATE_NAME,
+        height=height,
+        barmode="group",
+        yaxis_tickformat=".0%",
+        yaxis_title="WAPE (lower is better)",
+        xaxis_title="Backtest fold",
     )
     return fig
 
 
 def strategy_bars(summary, height: int = 280) -> go.Figure:
     """Median last-fold WAPE per strategy (lower is better)."""
-    colors = [P.muted, P.lavender, P.sage][: len(summary)]
+    colors = [P.muted, P.slate, P.primary][: len(summary)]
     fig = go.Figure(
         go.Bar(
             x=summary["strategy"],
@@ -356,6 +415,7 @@ def strategy_bars(summary, height: int = 280) -> go.Figure:
         showlegend=False,
         yaxis_tickformat=".0%",
         yaxis_title="Median WAPE (last fold)",
+        xaxis_title="Strategy",
     )
     return fig
 
@@ -382,7 +442,7 @@ def stock_projection_chart(
         mode="lines",
         line=dict(width=0),
         fill="tonexty",
-        fillcolor=_rgba(P.lavender, 0.18),
+        fillcolor=_rgba(P.interval, 0.45),
         name=f"{level:.0%} range",
     )
     fig.add_scatter(
@@ -390,17 +450,17 @@ def stock_projection_chart(
         y=projection["expected"],
         mode="lines",
         name="Expected stock (no new orders)",
-        line=dict(color=P.sage, width=2.6),
+        line=dict(color=P.primary, width=2.6),
     )
     fig.add_hline(
         y=reorder_point,
-        line=dict(color=P.amber, dash="dash", width=1.6),
+        line=dict(color=P.warning, dash="dash", width=1.6),
         annotation_text="Reorder point",
         annotation_position="top left",
     )
     fig.add_hline(
         y=safety_stock,
-        line=dict(color=P.terracotta, dash="dot", width=1.4),
+        line=dict(color=P.danger, dash="dot", width=1.4),
         annotation_text="Safety stock",
         annotation_position="bottom left",
     )
@@ -409,6 +469,7 @@ def stock_projection_chart(
         x=start_date + pd.Timedelta(days=lead_time_days), line=dict(color=P.muted, dash="dot", width=1)
     )
     fig.update_layout(template=TEMPLATE_NAME, height=height, yaxis_title="Units in stock")
+    _date_axis(fig)
     return fig
 
 
@@ -432,4 +493,5 @@ def compare_lines(weekly, normalise: bool = False, height: int = 360) -> go.Figu
         height=height,
         yaxis_title="Index (product mean = 100)" if normalise else "Units per week",
     )
+    _date_axis(fig, "Week")
     return fig

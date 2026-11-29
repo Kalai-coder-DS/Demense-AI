@@ -59,7 +59,7 @@ with tab_one:
                 label="Units sold",
                 value=compact_number(prof.units),
                 icon="units",
-                color=P.lavender,
+                color=P.slate,
                 comparison=f"{percent(prof.share)} of all units",
                 spark=prof.weekly.iloc[-12:].tolist(),
             ),
@@ -67,11 +67,11 @@ with tab_one:
                 label="Trend",
                 value=prof.trend,
                 icon="trend",
-                color=P.sage
+                color=P.primary
                 if prof.trend == "Increasing"
-                else P.terracotta
+                else P.danger
                 if prof.trend == "Decreasing"
-                else P.teal,
+                else P.accent,
                 change=prof.recent_change,
                 comparison="last 12 weeks vs previous 12",
             ),
@@ -79,14 +79,14 @@ with tab_one:
                 label="Variability",
                 value=f"{prof.cv:.2f}" if prof.cv is not None else "—",
                 icon="layers",
-                color=P.amber,
+                color=P.warning,
                 comparison=f"CV · {variability_label(prof.cv).lower()}",
             ),
             dict(
                 label="Demand pattern",
                 value=prof.pattern,
                 icon="activity",
-                color=P.teal,
+                color=P.accent,
                 comparison=f"{percent(prof.zero_share)} of weeks without sales",
             ),
         ]

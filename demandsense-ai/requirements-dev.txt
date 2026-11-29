@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8.0
+pytest-cov>=5.0
+ruff>=0.6
+statsmodels>=0.14.2   # optional: cross-checks our ETS against statsmodels in tests
+pypdf>=4.0            # tests read generated PDFs back

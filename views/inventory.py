@@ -177,28 +177,28 @@ with tab_one:
                         label="Reorder point",
                         value=compact_number(plan.reorder_point),
                         icon="alert",
-                        color=P.amber,
+                        color=P.warning,
                         comparison=f"lead-time demand {compact_number(plan.lead_time_demand)} + safety stock",
                     ),
                     dict(
                         label="Safety stock",
                         value=compact_number(plan.safety_stock),
                         icon="layers",
-                        color=P.terracotta,
+                        color=P.slate,
                         comparison=f"{service:.1%} service level · z = {plan.z:.2f}",
                     ),
                     dict(
                         label="Days of cover",
                         value=f"{plan.days_of_cover:,.0f}" if plan.days_of_cover is not None else "∞",
                         icon="calendar",
-                        color=P.teal,
+                        color=P.accent,
                         comparison="at the forecast demand rate",
                     ),
                     dict(
                         label="Stockout risk in lead time",
                         value=percent(plan.stockout_risk) if plan.stockout_risk is not None else "n/a",
                         icon="activity",
-                        color=P.lavender,
+                        color=P.slate,
                         comparison="if no order is placed now"
                         if plan.stockout_risk is not None
                         else f"not estimated ({pattern.lower()} demand)",
@@ -376,24 +376,24 @@ with tab_all:
                     label="Stockout likely",
                     value=str(int(counts.get("risk", 0))),
                     icon="alert",
-                    color=P.terracotta,
+                    color=P.danger,
                     comparison="before replenishment arrives",
                 ),
                 dict(
                     label="Reorder now",
                     value=str(int(counts.get("warn", 0))),
                     icon="box",
-                    color=P.amber,
+                    color=P.warning,
                     comparison="at or below reorder point",
                 ),
                 dict(
                     label="Overstock",
                     value=str(int(counts.get("info", 0))),
                     icon="layers",
-                    color=P.lavender,
+                    color=P.slate,
                     comparison=f"over {int(overstock)} days of cover",
                 ),
-                dict(label="Healthy", value=str(int(counts.get("good", 0))), icon="check", color=P.sage),
+                dict(label="Healthy", value=str(int(counts.get("good", 0))), icon="check", color=P.primary),
             ]
         )
         st.write("")

@@ -54,7 +54,7 @@ def _hex_to_rgba(hex_color: str, alpha: float) -> str:
     return f"rgba({r},{g},{b},{alpha})"
 
 
-def icon_chip(name: str, color: str = P.sage) -> str:
+def icon_chip(name: str, color: str = P.primary) -> str:
     """Round tinted chip with a coloured icon (as in the reference KPI cards)."""
     return (
         f'<span class="ds-chip" style="background:{_hex_to_rgba(color, 0.15)};color:{color}">'
@@ -83,7 +83,7 @@ def smooth_path(points: Sequence[tuple[float, float]]) -> str:
     return d
 
 
-def sparkline_svg(values: Sequence[float], color: str = P.sage, width: int = 110, height: int = 38) -> str:
+def sparkline_svg(values: Sequence[float], color: str = P.primary, width: int = 110, height: int = 38) -> str:
     """Tiny smooth trend line. Returns '' when there are fewer than 2 values."""
     vals = [float(v) for v in values if v is not None]
     if len(vals) < 2:
@@ -114,7 +114,7 @@ _ARROW_DOWN = '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 10L2 5h2
 
 
 def delta_pill(change: float | None, flat_threshold: float = 0.005) -> str:
-    """Rounded pill: green ▲ for increase, terracotta ▼ for decrease.
+    """Rounded pill: teal ▲ for increase, coral ▼ for decrease.
 
     `change` is a fraction (0.125 = +12.5%). None -> '' (nothing shown,
     because an undefined change must not be displayed as 0%).
@@ -134,7 +134,7 @@ def kpi_card(
     label: str,
     value: str,
     icon: str = "units",
-    color: str = P.sage,
+    color: str = P.primary,
     change: float | None = None,
     comparison: str = "",
     spark: Sequence[float] | None = None,
@@ -146,7 +146,7 @@ def kpi_card(
         foot += f"<span>{escape(comparison)}</span>"
     foot_html = f'<div class="ds-kpi-foot">{foot}</div>' if foot else ""
     return (
-        '<div class="ds-card ds-kpi">'
+        f'<div class="ds-card ds-kpi" style="--ds-accent:{color}">'
         f'<div class="ds-card-head">{icon_chip(icon, color)}'
         f'<span class="ds-kpi-label">{escape(label)}</span></div>'
         f'<div class="ds-kpi-row"><span class="ds-kpi-value">{escape(value)}</span>{spark_html}</div>'
@@ -157,7 +157,7 @@ def kpi_card(
 # --------------------------------------------------------------------------
 # Info card, status pill, ranked bars, table
 # --------------------------------------------------------------------------
-def info_card(title: str, body: str, icon: str | None = None, color: str = P.sage) -> str:
+def info_card(title: str, body: str, icon: str | None = None, color: str = P.primary) -> str:
     chip = icon_chip(icon, color) if icon else ""
     return (
         f'<div class="ds-card"><div class="ds-card-head">{chip}'
@@ -177,7 +177,7 @@ def status_pill(text: str, kind: str = "neutral") -> str:
 
 def ranked_bars(
     items: Sequence[tuple[str, float]],
-    color: str = P.lavender,
+    color: str = P.primary,
     value_format=lambda v: f"{v:,.0f}",
 ) -> str:
     """Horizontal pill bars scaled to the largest value (like 'Top Pages')."""
