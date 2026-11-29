@@ -5,5 +5,6 @@ numpy>=1.26                 # numerical operations
 scikit-learn>=1.5           # regression models and metric helpers (Phase 4)
 scipy>=1.11                 # trend significance tests (Phase 3)
 plotly>=5.24                # interactive charts (Phase 3)
-openpyxl>=3.1               # Excel (.xlsx) reading (Phase 2)
+openpyxl>=3.1               # Excel (.xlsx) reading, fallback engine (Phase 2)
+python-calamine>=0.3        # fast Excel reading, ~4x faster than openpyxl (Phase 9)
 reportlab>=4.0              # PDF reports with tables and charts, pure Python (Phase 7)

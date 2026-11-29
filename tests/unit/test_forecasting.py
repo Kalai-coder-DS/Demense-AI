@@ -292,3 +292,11 @@ def test_engine_warns_when_history_limits_folds():
     run = run_forecast(_seasonal_transactions(weeks=40), "P", "W", horizon=12, strategy="best")
     assert run.folds < 3 and any("fold" in w for w in run.warnings)
     assert any("Seasonal naive" in w for w in run.warnings)  # needs 53 weeks, skipped and reported
+
+
+def test_selection_falls_back_to_mae_when_wape_is_undefined():
+    """Regression (found by the randomised test): all-zero backtest windows left WAPE undefined."""
+    a = BacktestResult("Naive", 0, [], M.Metrics(2.0, 2.0, None, None, 3, None, None, 3))
+    b = BacktestResult("ETS", 2, [], M.Metrics(0.5, 0.5, None, None, 3, None, None, 3))
+    chosen, reason = select_model([a, b], tolerance=0.02)
+    assert chosen.model == "ETS" and "ranked by MAE" in reason

@@ -124,3 +124,43 @@ def test_validate_mapping_errors():
         "product_id": "p",
         "quantity": "q",
     }
+
+
+# ---------------- Excel engines (Phase 9) ----------------
+def _workbook(rows: int = 50) -> bytes:
+    buf = io.BytesIO()
+    pd.DataFrame(
+        {"date": pd.date_range("2024-01-01", periods=rows), "sku": ["A"] * rows, "qty": list(range(rows))}
+    ).to_excel(buf, sheet_name="Sales", index=False, engine="openpyxl")
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("engine", ["openpyxl", "calamine"])
+def test_both_excel_engines_give_the_same_frame(engine, monkeypatch):
+    if engine == "calamine":
+        pytest.importorskip("python_calamine")
+    import demandsense.ingestion.loader as loader
+
+    monkeypatch.setattr(loader, "excel_engine", lambda: engine)
+    content = _workbook()
+    assert excel_sheet_names(content) == ["Sales"]
+    loaded = read_file(content, "book.xlsx", sheet="Sales")
+    assert loaded.df.shape == (50, 3) and loaded.df["qty"].sum() == sum(range(50))
+    assert pd.api.types.is_datetime64_any_dtype(loaded.df["date"])
+    assert f"Excel reader: {engine}" in loaded.notes
+
+
+def test_excel_engine_falls_back_to_openpyxl(monkeypatch):
+    import demandsense.ingestion.loader as loader
+
+    monkeypatch.setattr(loader.importlib.util, "find_spec", lambda name: None)
+    assert loader.excel_engine() == "openpyxl"
+
+
+def test_windows_encoded_character_far_into_the_file_is_read_correctly():
+    """The encoding guess uses the first 64 KB; a cp1252-only byte later must still be decoded correctly."""
+    rows = ["2024-01-01,PLAIN ASCII PRODUCT,1"] * 5000  # ~170 KB of pure ASCII
+    rows.append("2024-01-02,Crème brûlée,2")
+    content = ("date,product,qty\n" + "\n".join(rows) + "\n").encode("cp1252")
+    loaded = read_csv_bytes(content, "late.csv")
+    assert loaded.df["product"].iloc[-1] == "Crème brûlée" and "Encoding: cp1252" in loaded.notes

@@ -83,23 +83,37 @@ def make_factory(key: str, freq: str, season: int):
 
 
 def select_model(results: list[BacktestResult], tolerance: float) -> tuple[BacktestResult, str]:
-    scored = [r for r in results if r.metrics is not None and r.metrics.wape is not None]
-    if not scored:
+    """Rank by WAPE; if WAPE is undefined for every model (all backtest actuals were zero), rank by MAE."""
+    evaluated = [r for r in results if r.metrics is not None]
+    if not evaluated:
         raise InsufficientDataError("No model could be evaluated on this history.")
-    best = min(scored, key=lambda r: r.metrics.wape)
-    near = [r for r in scored if r.metrics.wape <= best.metrics.wape * (1 + tolerance)]
-    chosen = min(near, key=lambda r: (r.complexity, r.metrics.wape))
+    if any(r.metrics.wape is not None for r in evaluated):
+        name, score = "WAPE", lambda r: r.metrics.wape
+        scored = [r for r in evaluated if r.metrics.wape is not None]
+        fmt = "{:.1%}"
+        prefix = ""
+    else:
+        name, score = "MAE", lambda r: r.metrics.mae
+        scored = evaluated
+        fmt = "{:,.2f} units"
+        prefix = (
+            "Every backtest window had zero actual demand, so WAPE is undefined; models were ranked by MAE. "
+        )
+    best = min(scored, key=score)
+    limit = score(best) * (1 + tolerance) + (1e-12 if name == "MAE" else 0)
+    near = [r for r in scored if score(r) <= limit]
+    chosen = min(near, key=lambda r: (r.complexity, score(r)))
     if chosen is best:
-        reason = f"{best.model} had the lowest backtest WAPE ({best.metrics.wape:.1%})."
+        reason = f"{best.model} had the lowest backtest {name} ({fmt.format(score(best))})."
     else:
         reason = (
-            f"{chosen.model} (WAPE {chosen.metrics.wape:.1%}) is within {tolerance:.0%} of the most accurate "
-            f"model, {best.model} ({best.metrics.wape:.1%}), and is simpler, so it was preferred."
+            f"{chosen.model} ({name} {fmt.format(score(chosen))}) is within {tolerance:.0%} of the most "
+            f"accurate model, {best.model} ({fmt.format(score(best))}), and is simpler, so it was preferred."
         )
     naive = next((r for r in scored if r.model == Naive.name), None)
-    if naive and chosen is not naive and chosen.metrics.wape >= naive.metrics.wape:
+    if naive and chosen is not naive and score(chosen) >= score(naive):
         reason += " Note: it does not beat the naive baseline."
-    return chosen, reason
+    return chosen, prefix + reason
 
 
 def choose(results: list[BacktestResult], strategy: str) -> tuple[BacktestResult, str, str | None]:

@@ -13,7 +13,7 @@ import streamlit as st
 from demandsense.config import PALETTE as P
 from demandsense.config import SAMPLE_FILE
 from demandsense.exceptions import DemandSenseError
-from demandsense.ingestion.loader import LoadedData, excel_sheet_names, read_file, read_path
+from demandsense.ingestion.loader import LARGE_EXCEL_MB, LoadedData, excel_sheet_names, read_file, read_path
 from demandsense.ingestion.schema_mapping import suggest_mapping, validate_mapping
 from demandsense.processing.aggregation import FREQ_LABELS, aggregate_demand, filter_data
 from demandsense.processing.cleaning import CleaningOptions, clean
@@ -75,7 +75,13 @@ with chart_card("1 · Load data", "Upload your sales history or use the bundled 
             try:
                 if upload.name.lower().endswith(".xlsx"):
                     sheet = st.selectbox("Sheet", _sheets(content))
-                with st.spinner("Reading file…"):
+                    size_mb = len(content) / 1024**2
+                    if size_mb > LARGE_EXCEL_MB:
+                        st.caption(
+                            f"Large Excel file ({size_mb:.0f} MB): reading may take a minute. "
+                            "CSV loads faster, and only the selected sheet is read."
+                        )
+                with st.spinner(f"Reading {upload.name}…"):
                     loaded = _load_bytes(content, upload.name, sheet)
                 _set_loaded(loaded, hashlib.md5(content + str(sheet).encode()).hexdigest())
             except DemandSenseError as exc:

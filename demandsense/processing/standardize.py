@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from demandsense.ingestion.schema_mapping import Mapping, validate_mapping
-from demandsense.processing.parsing import normalize_ids, parse_dates, parse_flag, parse_numeric
+from demandsense.processing.parsing import normalize_ids, parse_dates, parse_flag, parse_numeric, via_uniques
 from demandsense.schema import ROLE_BY_KEY
 
 FLAG_COLUMNS = (
@@ -80,9 +80,8 @@ def standardize(raw: pd.DataFrame, mapping: Mapping, date_mode: str = "auto") ->
             numeric_invalid[key] = int(bad.sum())
         elif kind == "id":
             data[key] = normalize_ids(raw[col])
-        else:  # text
-            text = raw[col].astype("string").str.strip()
-            data[key] = text.mask(text == "")
+        else:  # text: strip each distinct value once
+            data[key] = via_uniques(raw[col], lambda u: u.astype("string").str.strip().replace("", pd.NA))
 
     flags["exact_duplicate"] = raw.duplicated(keep="first")
     flags = flags.fillna(False).astype(bool)
@@ -98,9 +97,14 @@ def standardize(raw: pd.DataFrame, mapping: Mapping, date_mode: str = "auto") ->
 
 
 def _id_variants(raw_ids: pd.Series, normed: pd.Series) -> dict[str, list[str]]:
-    """Normalised IDs that appear under more than one raw spelling."""
-    pairs = pd.DataFrame({"raw": raw_ids.astype("string").str.strip(), "norm": normed}).dropna()
-    pairs = pairs.drop_duplicates()
+    """Normalised IDs that appear under more than one raw spelling (computed on distinct values only)."""
+    distinct = pd.Series(pd.unique(raw_ids.dropna()))
+    if distinct.empty:
+        return {}
+    pairs = pd.DataFrame(
+        {"raw": distinct.astype("string").str.strip(), "norm": normalize_ids(distinct).to_numpy()}
+    )
+    pairs = pairs.dropna().drop_duplicates()
     counts = pairs.groupby("norm")["raw"].nunique()
     multi = counts[counts > 1].index
     if len(multi) == 0:

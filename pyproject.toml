@@ -9,7 +9,8 @@ license = { text = "MIT" }
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-ra"
+addopts = "-ra -m 'not perf'"
+markers = ["perf: performance tests on large synthetic data (run with: pytest -m perf)"]
 
 [tool.ruff]
 line-length = 110

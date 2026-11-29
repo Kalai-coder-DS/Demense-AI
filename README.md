@@ -4,7 +4,7 @@
 
 DemandSense AI turns historical sales data into validated datasets, exploratory insights, backtested demand forecasts and inventory planning suggestions, all in a warm, minimal analytics dashboard.
 
-> **Status:** Phase 8 of 10 complete (UI/UX polish and integration). Pages for modules not yet built state which phase delivers them and show no numbers until then.
+> **Status:** Phase 9 of 10 complete (testing and performance). Pages for modules not yet built state which phase delivers them and show no numbers until then.
 
 ---
 
@@ -206,6 +206,19 @@ All outputs are planning suggestions.
 - **Layout:** KPI cards in a row are equal height with aligned footers. On screens narrower than 768 px, spacing and type shrink and tables scroll sideways instead of squashing columns. Checked in headless Chrome at 1300 px and 420 px.
 - **Integration test:** one session goes from upload to mapping, validation, processing, every page and the PDF.
 
+## Testing and performance (Phase 9)
+
+- **The whole pipeline on 1,000,000 rows and 4,000 products takes about 6.5 s** on a 2-core machine (load → clean → analyse → forecast → plan → PDF), with at most about 140 MB of extra memory per stage.
+- **Measured optimisations, with results confirmed identical on the real sample:**
+  - calamine for Excel: 3.7× faster.
+  - Cleaning each distinct ID once: 3× faster standardisation.
+  - Decoding CSVs while parsing: load memory down from 403 to 121 MB.
+- **Tests:**
+  - 232 everyday tests, plus page and integration tests on any machine with Streamlit.
+  - 52 opt-in performance and randomised robustness tests (`pytest -m perf`).
+  - Randomised and edge-case tests found and fixed two crashes.
+- Details, the reference benchmark and how to run everything: [`docs/testing.md`](docs/testing.md).
+
 ## Sample dataset
 
 The app's sample is a subset of **[UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii)** (CC BY 4.0): real transactions from a UK online retailer, Dec 2009 – Dec 2011. To create it:
@@ -236,7 +249,7 @@ pytest --cov=demandsense     # with coverage
 - [x] Phase 6 — Inventory intelligence
 - [x] Phase 7 — Product intelligence & reports
 - [x] Phase 8 — UI/UX polish
-- [ ] Phase 9 — Testing & performance
+- [x] Phase 9 — Testing & performance
 - [ ] Phase 10 — Documentation
 
 ## Disclaimer

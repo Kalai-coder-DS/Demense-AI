@@ -60,6 +60,10 @@ def prepare_series(
     s = s.reindex(pd.date_range(s.index.min(), end, freq=step), fill_value=0.0).astype(float)
     notes = []
     s, dropped = drop_incomplete_last(s, last_date, freq)
+    if s.empty:  # e.g. all sales fall inside one unfinished week
+        raise InsufficientDataError(
+            f"No complete periods of history for {product_id} yet; at least {MIN_OBSERVATIONS} are needed."
+        )
     if dropped:
         notes.append(f"Incomplete final period after {s.index[-1]:%d %b %Y} excluded.")
     zero_filled = int((s == 0).sum())

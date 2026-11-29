@@ -96,15 +96,33 @@ def parse_numeric(series: pd.Series) -> tuple[pd.Series, pd.Series]:
     return values, invalid
 
 
+def via_uniques(series: pd.Series, fn) -> pd.Series:
+    """Apply a string transform to each DISTINCT value once, then map back to all rows.
+
+    IDs, names and countries repeat heavily (e.g. 1M rows but 4,000 products), so this
+    is much faster than transforming every row, and gives exactly the same result.
+    """
+    codes, uniques = pd.factorize(series, use_na_sentinel=True)
+    if len(uniques) == 0:
+        return fn(series)
+    mapped = fn(pd.Series(uniques)).astype("string").to_numpy(dtype=object)
+    out = pd.Series(mapped[codes], index=series.index, dtype="string")
+    return out.mask(codes == -1)
+
+
+def _normalize_id_values(series: pd.Series) -> pd.Series:
+    text = series.astype("string").str.strip().str.upper()
+    text = text.str.replace(r"^(\d+)\.0+$", r"\1", regex=True)
+    return text.mask(text == "")
+
+
 def normalize_ids(series: pd.Series) -> pd.Series:
     """Trim, upper-case, drop Excel's trailing '.0' on whole numbers; blanks -> NA."""
     if pd.api.types.is_float_dtype(series):
         whole = series.dropna().mod(1).eq(0).all()
         if whole:
             series = series.astype("Int64")
-    text = series.astype("string").str.strip().str.upper()
-    text = text.str.replace(r"^(\d+)\.0+$", r"\1", regex=True)
-    return text.mask(text == "")
+    return via_uniques(series, _normalize_id_values)
 
 
 def parse_flag(series: pd.Series) -> tuple[pd.Series, pd.Series]:
