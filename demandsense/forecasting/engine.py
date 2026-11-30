@@ -23,6 +23,7 @@ from demandsense.forecasting.backtest import BacktestResult, backtest, plan_fold
 from demandsense.forecasting.base import Forecaster, ForecastResult
 from demandsense.forecasting.baselines import Combination, MovingAverage, Naive, SeasonalNaive
 from demandsense.forecasting.ets import ETS
+from demandsense.forecasting.intermittent import SBA, TSB, Croston
 from demandsense.forecasting.regression import RandomForest, RidgeRegression
 from demandsense.forecasting.timeseries import MAX_HORIZON, PreparedSeries, prepare_series
 
@@ -31,11 +32,27 @@ MODEL_CLASSES: dict[str, type[Forecaster]] = {
     "seasonal_naive": SeasonalNaive,
     "moving_average": MovingAverage,
     "ets": ETS,
+    "croston": Croston,
+    "sba": SBA,
+    "tsb": TSB,
     "ridge": RidgeRegression,
     "random_forest": RandomForest,
     "combination": Combination,
 }
-DEFAULT_MODELS = ("naive", "seasonal_naive", "moving_average", "ets", "ridge", "combination")  # RF is opt-in
+# Intermittent-demand methods (Croston, SBA, TSB) are always evaluated and shown in the
+# leaderboard; they did not beat the combination on the sample (docs/model_evaluation.md),
+# so they are not the default. Random forest is opt-in (slow).
+DEFAULT_MODELS = (
+    "naive",
+    "seasonal_naive",
+    "moving_average",
+    "ets",
+    "croston",
+    "sba",
+    "tsb",
+    "ridge",
+    "combination",
+)
 STRATEGIES = ("combination", "best")
 COMBINATION_REASON = (
     "Default strategy: an equal-weight average of naive, moving average and ETS. On the 50-product "

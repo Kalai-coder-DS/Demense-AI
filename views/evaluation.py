@@ -8,7 +8,7 @@ import streamlit as st
 from demandsense.analysis import eda
 from demandsense.config import FORECAST
 from demandsense.evaluation.metrics import METRIC_HELP, evaluate
-from demandsense.evaluation.portfolio import evaluate_portfolio
+from demandsense.evaluation.portfolio import INTERMITTENT_CLASSES, evaluate_portfolio
 from demandsense.forecasting.engine import DEFAULT_MODELS
 from demandsense.forecasting.timeseries import MAX_HORIZON
 from demandsense.processing.aggregation import FREQ_LABELS
@@ -193,13 +193,31 @@ with tab_all:
         if result.per_model.empty:
             st.warning("No product had enough history to evaluate with these settings.")
         else:
-            hs = result.holdout_summary()
+            classes = result.holdout["pattern"].value_counts()
+            n_inter = int(classes.reindex(list(INTERMITTENT_CLASSES)).fillna(0).sum())
+            scope = st.radio(
+                "Products in the final-fold comparison",
+                ["All products", "Intermittent + lumpy only"],
+                horizontal=True,
+                key="pf_scope",
+                help="Demand class (Syntetos–Boylan) from each product's history before the final fold. "
+                "Croston, SBA and TSB are designed for intermittent and lumpy demand.",
+                disabled=n_inter == 0,
+            )
+            only_inter = scope != "All products" and n_inter > 0
+            hs = result.holdout_summary(INTERMITTENT_CLASSES if only_inter else None)
+            st.caption(
+                "Demand classes: "
+                + ", ".join(f"{k} {v}" for k, v in classes.items())
+                + ("" if n_inter else ". No intermittent or lumpy products at this granularity.")
+            )
             left, right = st.columns([1.2, 1], gap="medium")
             with (
                 left,
                 chart_card(
                     "Strategies on the untouched final fold",
-                    f"Median WAPE across {len(result.holdout)} products. Lower is better.",
+                    f"Median WAPE across {n_inter if only_inter else len(result.holdout)} products. "
+                    "Lower is better.",
                 ),
             ):
                 if not hs.empty:
@@ -211,13 +229,19 @@ with tab_all:
                             percent(r.beats_naive)
                             if r.beats_naive == r.beats_naive and r.beats_naive is not None
                             else "—",
+                            f"{r.median_srmse:.2f}" if r.median_srmse == r.median_srmse else "—",
                         ]
                         for r in hs.itertuples()
                     ]
                     table(
-                        ["Strategy", "Median WAPE", "Beats naive on"],
+                        ["Strategy", "Median WAPE", "Beats naive on", "Scaled RMSE"],
                         rows,
-                        numeric=["Median WAPE", "Beats naive on"],
+                        numeric=["Median WAPE", "Beats naive on", "Scaled RMSE"],
+                    )
+                    st.caption(
+                        "Scaled RMSE = RMSE ÷ average demand before the final fold; lower is better. "
+                        "For products that rarely sell, WAPE favours forecasting zero, so judge "
+                        "Croston, SBA and TSB on scaled RMSE too."
                     )
                 else:
                     st.info("Needs at least 2 backtest folds per product for the final-fold comparison.")

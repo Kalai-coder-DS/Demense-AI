@@ -20,8 +20,8 @@ GitHub Actions runs lint and the everyday suite on every push (Python 3.11 and 3
 | **Data ingestion** | Delimiter and encoding detection, including a Windows-1252 character 170 KB into a file. Both Excel engines give the same frame, and the app falls back to openpyxl. Size limits, duplicate headers, empty files. |
 | **Validation and cleaning** | Every quality check is counted on a hand-built messy file. Raw data is never modified. Unit totals reconcile (raw − removed = kept). Ambiguous and mixed-timezone dates. |
 | **Analysis** | Growth, seasonality (including a growing series with a June peak), robust outliers, demand classes, and trend significance. Every case has an answer you can check by hand. |
-| **Forecasting** | Exact baseline values. ETS levels, trends, intervals, reproducibility, and an optional cross-check against statsmodels. Ridge regression learns yearly seasonality. |
-| **Leakage** | Every value after the first backtest cutoff is replaced with 10⁹. For all 7 models, fold-1 forecasts must not change. |
+| **Forecasting** | Exact baseline values. ETS levels, trends, intervals, reproducibility, and an optional cross-check against statsmodels. Ridge regression learns yearly seasonality. Croston and TSB recursions against hand-worked examples; SBA removes Croston's upward bias; TSB decays when a product stops selling; both beat naive on simulated intermittent demand. |
+| **Leakage** | Every value after the first backtest cutoff is replaced with 10⁹. For all 10 models, fold-1 forecasts must not change. |
 | **Model selection** | The simplicity tolerance, flagging when a model doesn't beat naive, and falling back to MAE when every backtest window is zero. |
 | **Inventory** | Safety stock, reorder point, risk and order rounding against hand calculations. Every status, invalid inputs, real month lengths. |
 | **Reports** | Sections are skipped when their inputs are missing. Text is made safe for the PDF font. The generated PDF is read back and checked. CSV formula-injection protection. |

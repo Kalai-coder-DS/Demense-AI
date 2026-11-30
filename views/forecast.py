@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from demandsense.analysis import eda
+from demandsense.analysis.demand_class import pattern_of
 from demandsense.config import FORECAST
 from demandsense.config import PALETTE as P
 from demandsense.exceptions import DemandSenseError
@@ -194,6 +195,14 @@ with chart_card("Why this forecast"):
         st.caption(f"Fitted on all {len(y)} {period}s of history · {forecast.details}")
     for w in [*run.warnings, *([note] if note else [])]:
         st.caption(f"⚠ {w}")
+    pattern = pattern_of(y.to_numpy())
+    if pattern in ("Intermittent", "Lumpy"):
+        st.caption(
+            f"ⓘ This product's {FREQ_LABELS[freq].split()[0].lower()} demand is "
+            f"**{pattern.lower()}** (many {period}s without sales). "
+            "Croston, SBA and TSB in the model comparison are designed for this pattern; "
+            "compare their backtest error with the recommended model."
+        )
     st.caption(
         "Forecasts are statistical estimates, not guarantees. Errors measured in the backtest above "
         "are a realistic guide to how far off future forecasts may be."

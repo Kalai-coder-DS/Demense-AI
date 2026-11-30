@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 (2026-11-29)
+
+Intermittent-demand forecasting.
+
+- **New models:** Croston, SBA (bias-corrected Croston) and TSB in `demandsense/forecasting/intermittent.py`. Smoothing constants are chosen on training data only. All three are evaluated in every backtest and shown in the leaderboard.
+- **Default unchanged:** on the sample they did not beat the naive + MA + ETS combination consistently. The full comparison is in `docs/model_evaluation.md`.
+- **Evaluation page:** the final-fold comparison adds SBA and TSB and a **scaled RMSE** column (WAPE favours zero forecasts on sparse demand). It shows each product's demand class and can be limited to intermittent and lumpy products.
+- **Forecast page:** a note when the selected product's demand is intermittent or lumpy.
+- **`scripts/run_backtest.py --select slow`:** evaluates slow-moving products, for example from the full Online Retail II file.
+- **Tests:** hand-worked Croston and TSB recursions, SBA bias correction, TSB obsolescence, accuracy against naive on simulated intermittent demand, and the leakage test for all three models.
+
 ## 1.2.0 (2026-11-29)
 
 Ready for online deployment.

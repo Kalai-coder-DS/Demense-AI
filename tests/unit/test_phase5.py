@@ -73,7 +73,9 @@ def test_portfolio_evaluation_and_skips():
     summary = res.summary()
     assert summary["median_wape"].is_monotonic_increasing and summary["lowest_wape"].sum() == 2
     hs = res.holdout_summary()
-    assert hs["strategy"].tolist()[0] == "Naive" and len(hs) == 3
+    assert hs["strategy"].tolist()[0] == "Naive" and len(hs) == 5  # + SBA and TSB (fixed)
+    assert set(res.holdout["pattern"]) <= {"Smooth", "Erratic", "Intermittent", "Lumpy", "Insufficient data"}
+    assert res.holdout_summary(("Intermittent", "Lumpy")).empty or len(hs) == 5
 
 
 def test_csv_export_neutralises_formulas_but_keeps_numbers():

@@ -53,6 +53,24 @@ def classify(adi: float, cv2: float) -> str:
     return "Intermittent" if cv2 < CV2_CUTOFF else "Lumpy"
 
 
+def adi_cv2(y: np.ndarray) -> tuple[float, float]:
+    """ADI and CV² of a demand series (NaNs ignored); NaN when undefined."""
+    y = np.asarray(y, dtype=float)
+    y = y[~np.isnan(y)]
+    nonzero = y[y > 0]
+    adi = len(y) / len(nonzero) if len(nonzero) else np.nan
+    cv2 = (nonzero.std(ddof=1) / nonzero.mean()) ** 2 if len(nonzero) > 1 else np.nan
+    return adi, cv2
+
+
+def pattern_of(y: np.ndarray) -> str:
+    """Syntetos–Boylan class of one series ('Insufficient data' if fewer than 8 periods)."""
+    y = np.asarray(y, dtype=float)
+    if np.count_nonzero(~np.isnan(y)) < MIN_PERIODS_TREND:
+        return "Insufficient data"
+    return classify(*adi_cv2(y))
+
+
 def trend_label(values: np.ndarray) -> tuple[str, float, float]:
     """(label, relative change over the history, p-value) from a linear fit."""
     y = values[~np.isnan(values)]
@@ -76,12 +94,10 @@ def product_patterns(df: pd.DataFrame, freq: str = "W") -> pd.DataFrame:
     for product in wide.columns:
         y = wide[product].to_numpy(dtype=float)
         y = y[~np.isnan(y)]
-        nonzero = y[y > 0]
         n = len(y)
         mean = y.mean() if n else np.nan
         cv = y.std(ddof=1) / mean if n > 1 and mean > 0 else np.nan
-        adi = n / len(nonzero) if len(nonzero) else np.nan
-        cv2 = (nonzero.std(ddof=1) / nonzero.mean()) ** 2 if len(nonzero) > 1 else np.nan
+        adi, cv2 = adi_cv2(y)
         label, change, pval = trend_label(y)
         rows.append(
             {

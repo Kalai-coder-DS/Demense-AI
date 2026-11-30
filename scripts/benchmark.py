@@ -105,7 +105,7 @@ def main() -> None:
     top = df.groupby("product_id", observed=True)["quantity"].sum().idxmax()
     stage("Product profile (one product)", lambda: product_profile(df, str(top)))
     run = stage(
-        "Forecast one product (5 models + combo, 3 folds)", lambda: run_forecast(df, str(top), "W", 12)
+        "Forecast one product (8 models + combo, 3 folds)", lambda: run_forecast(df, str(top), "W", 12)
     )
     chosen, _, _ = choose(run.results, "combination")
     preds = chosen.predictions()

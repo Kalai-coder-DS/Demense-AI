@@ -12,19 +12,36 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
+from demandsense.analysis.demand_class import pattern_of
 from demandsense.config import FORECAST
 from demandsense.evaluation.metrics import wape
 from demandsense.exceptions import DemandSenseError
 from demandsense.forecasting.baselines import Combination, Naive
 from demandsense.forecasting.engine import DEFAULT_MODELS, ForecastRun, run_forecast
+from demandsense.forecasting.intermittent import SBA, TSB
+
+# Each strategy is scored on the last fold with two metrics:
+#   *_wape   Σ|error| / Σ|actual|. Standard, but for products that rarely sell it rewards
+#            forecasting zero (a zero forecast scores exactly 1.0).
+#   *_srmse  RMSE / mean demand before the last fold. Rewards getting the average rate right,
+#            which is what inventory planning needs; used alongside WAPE for intermittent demand.
+STRATEGY_KEYS = ("picked", "naive", "combo", "sba", "tsb")
+HOLDOUT_COLUMNS = [
+    "product_id",
+    "pattern",
+    "picked",
+    *[f"{k}_{m}" for k in STRATEGY_KEYS for m in ("wape", "srmse")],
+]
+INTERMITTENT_CLASSES = ("Intermittent", "Lumpy")
 
 
 @dataclass
 class PortfolioResult:
     per_model: pd.DataFrame  # product_id, model, wape, mase, chosen
-    holdout: pd.DataFrame  # product_id, picked, picked_wape, naive_wape, combo_wape
+    holdout: pd.DataFrame  # HOLDOUT_COLUMNS: last-fold WAPE per strategy + demand class
     skipped: list[tuple[str, str]]  # (product, reason)
 
     def summary(self) -> pd.DataFrame:
@@ -38,35 +55,35 @@ class PortfolioResult:
         out["lowest_wape"] = wins.reindex(out.index).fillna(0).astype(int)
         return out.sort_values("median_wape")
 
-    def holdout_summary(self) -> pd.DataFrame:
+    def holdout_summary(self, patterns: tuple[str, ...] | None = None) -> pd.DataFrame:
+        """Last-fold comparison; `patterns` restricts it to products of those demand classes."""
         h = self.holdout.dropna(subset=["naive_wape"])
+        if patterns is not None:
+            h = h[h["pattern"].isin(patterns)]
         if h.empty:
             return pd.DataFrame()
-        rows = [("Naive", h["naive_wape"].median(), None)]
-        rows.append(
-            (
-                "Per-product best (chosen on earlier folds)",
-                h["picked_wape"].median(),
-                (h["picked_wape"] < h["naive_wape"]).mean(),
-            )
-        )
-        c = h.dropna(subset=["combo_wape"])
-        if not c.empty:
-            rows.append(
-                (
-                    "Combination (fixed default)",
-                    c["combo_wape"].median(),
-                    (c["combo_wape"] < c["naive_wape"]).mean(),
-                )
-            )
-        return pd.DataFrame(rows, columns=["strategy", "median_wape", "beats_naive"])
+        labels = {
+            "naive": "Naive",
+            "picked": "Per-product best (chosen on earlier folds)",
+            "combo": "Combination (fixed default)",
+            "sba": "SBA (fixed)",
+            "tsb": "TSB (fixed)",
+        }
+        rows = []
+        for key, label in labels.items():
+            c = h.dropna(subset=[f"{key}_wape"])
+            if c.empty:
+                continue
+            beats = None if key == "naive" else (c[f"{key}_wape"] < c["naive_wape"]).mean()
+            rows.append((label, c[f"{key}_wape"].median(), beats, c[f"{key}_srmse"].median()))
+        return pd.DataFrame(rows, columns=["strategy", "median_wape", "beats_naive", "median_srmse"])
 
 
 def honest_holdout(run: ForecastRun) -> dict | None:
     k = run.folds
     if k < 2:
         return None
-    early, late, complexity = {}, {}, {}
+    early, late, late_rmse, complexity = {}, {}, {}, {}
     for r in run.results:
         by_fold = {f.number: f for f in r.folds}
         prior = [by_fold[n] for n in sorted(by_fold) if n < k]
@@ -75,7 +92,9 @@ def honest_holdout(run: ForecastRun) -> dict | None:
         early[r.model] = wape(
             pd.concat([f.actual for f in prior]).to_numpy(), pd.concat([f.forecast for f in prior]).to_numpy()
         )
-        late[r.model] = wape(by_fold[k].actual.to_numpy(), by_fold[k].forecast.to_numpy())
+        a, f = by_fold[k].actual.to_numpy(), by_fold[k].forecast.to_numpy()
+        late[r.model] = wape(a, f)
+        late_rmse[r.model] = float(np.sqrt(np.mean((a - f) ** 2)))
         complexity[r.model] = r.complexity
     early = {m: w for m, w in early.items() if w is not None and late.get(m) is not None}
     if not early or Naive.name not in late:
@@ -83,13 +102,15 @@ def honest_holdout(run: ForecastRun) -> dict | None:
     best = min(early.values())
     near = [m for m, w in early.items() if w <= best * (1 + FORECAST.simplicity_tolerance)]
     pick = min(near, key=lambda m: (complexity[m], early[m]))
-    return {
-        "product_id": run.series.product_id,
-        "picked": pick,
-        "picked_wape": late[pick],
-        "naive_wape": late[Naive.name],
-        "combo_wape": late.get(Combination.name),
-    }
+    # demand class and scale from the history BEFORE the last fold (known at decision time)
+    before = run.series.y.to_numpy()[: len(run.series.y) - run.horizon]
+    scale = float(before.mean()) if len(before) and before.mean() > 0 else np.nan
+    out = {"product_id": run.series.product_id, "pattern": pattern_of(before), "picked": pick}
+    names = {"picked": pick, "naive": Naive.name, "combo": Combination.name, "sba": SBA.name, "tsb": TSB.name}
+    for key, model in names.items():
+        out[f"{key}_wape"] = late.get(model)
+        out[f"{key}_srmse"] = late_rmse[model] / scale if model in late_rmse else None
+    return out
 
 
 def evaluate_portfolio(
@@ -127,8 +148,6 @@ def evaluate_portfolio(
                 )
     return PortfolioResult(
         per_model=pd.DataFrame(rows, columns=["product_id", "model", "wape", "mase", "chosen"]),
-        holdout=pd.DataFrame(
-            holdout, columns=["product_id", "picked", "picked_wape", "naive_wape", "combo_wape"]
-        ),
+        holdout=pd.DataFrame(holdout, columns=HOLDOUT_COLUMNS),
         skipped=skipped,
     )

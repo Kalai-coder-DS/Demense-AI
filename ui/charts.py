@@ -398,7 +398,10 @@ def fold_error_bars(table, height: int = 320) -> go.Figure:
 
 def strategy_bars(summary, height: int = 280) -> go.Figure:
     """Median last-fold WAPE per strategy (lower is better)."""
-    colors = [P.muted, P.slate, P.primary][: len(summary)]
+    by_name = {"Naive": P.muted, "Combination (fixed default)": P.primary}
+    colors = [
+        by_name.get(n, P.accent if n.startswith(("SBA", "TSB")) else P.slate) for n in summary["strategy"]
+    ]
     fig = go.Figure(
         go.Bar(
             x=summary["strategy"],

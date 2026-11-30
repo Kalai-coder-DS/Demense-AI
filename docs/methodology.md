@@ -44,6 +44,9 @@ Each forecast uses one product's regular series at daily, weekly or monthly gran
 | Seasonal naive | the value one season earlier (7 days, 52 weeks, 12 months) | — |
 | Moving average | mean of the last *k*. *k* is chosen on training data only, by the rolling one-step error. | — |
 | ETS | Additive-error exponential smoothing: simple, damped trend, or seasonal (season ≤ 24). The form is chosen by AICc. | **Yes:** 80% from 2,000 simulated paths |
+| Croston | Smooths the non-zero order size *z* and the interval *p* between orders, updated only when demand occurs. Forecast = *z / p* (a flat rate). | — |
+| SBA | Croston × (1 − α/2), the Syntetos–Boylan correction for Croston's upward bias | — |
+| TSB | Smooths the probability of demand *d* every period and the size *z* when demand occurs. Forecast = *d · z*; it decays during long runs of zeros. | — |
 | Ridge regression | Trend, calendar terms (weekday dummies or yearly Fourier terms), lags 1, 2 and the season, a rolling mean. Forecasts are recursive. | — |
 | Random forest (optional) | The same features as ridge | — |
 | **Combination (default)** | Equal-weight average of naive, moving average and ETS | — |
@@ -58,6 +61,17 @@ s_t = s_{t-m} + γ·e_t
 ```
 
 Parameters and initial states are estimated by minimising the sum of squared one-step errors (L-BFGS-B), with β ≤ α, γ ≤ 1 − α and φ ∈ [0.80, 0.98].
+
+**Intermittent-demand equations** (q = periods since the last demand):
+
+```
+Croston / SBA, only when y_t > 0:   z ← z + α(y_t − z)      p ← p + α(q − p)
+                                     forecast = c · z / p,   c = 1 (Croston) or 1 − α/2 (SBA)
+TSB, every period:                   d ← d + β(1[y_t > 0] − d)
+                     when y_t > 0:   z ← z + α(y_t − z)      forecast = d · z
+```
+
+They start from the first demand. α ∈ {0.05, 0.1, 0.2, 0.3} and β ∈ {0.02, 0.05, 0.1, 0.2} are chosen on the training data only, by the mean squared one-step error. These methods forecast the average demand per period, not which period the next order falls in.
 
 **Rules shared by all models:**
 - Forecasts are clipped at zero.

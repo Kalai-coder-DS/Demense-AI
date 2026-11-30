@@ -5,7 +5,7 @@
 [![CI](https://github.com/Kalai-coder-DS/Demense-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Kalai-coder-DS/Demense-AI/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-0F766E)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-14B8A6)
-![Tests](https://img.shields.io/badge/tests-268%20%2B%2052%20perf-0F766E)
+![Tests](https://img.shields.io/badge/tests-289%20%2B%2052%20perf-0F766E)
 ![License](https://img.shields.io/badge/license-MIT-475569)
 [![Live demo](https://img.shields.io/badge/live%20demo-Streamlit-0F766E)](https://demense-ai.streamlit.app)
 
@@ -31,12 +31,15 @@ DemandSense AI takes a business's sales history (CSV or Excel), checks and clean
 - **An evidence-based default.**
   - On 50 real products, picking a "best" model per product overfit the backtest.
   - A simple forecast combination was more reliable on unseen data, so it's the default. See the [write-up](docs/model_evaluation.md).
+- **Intermittent-demand methods.**
+  - Croston, SBA and TSB, for products with many weeks or days without sales, are evaluated next to the other models.
+  - On the sample they did not beat the default overall, but on lumpy daily products they estimated the average rate better (lower scaled RMSE). A script tests them on slow movers.
 - **Inventory from forecast error.**
   - Safety stock uses the model's out-of-sample error, not just demand variability.
   - Reorder point, order quantity (MOQ and pack size), days of cover and stockout risk, with every assumption stated.
 - **Fast.** The full journey on **1,000,000 rows and 4,000 products takes about 6.5 s** on a 2-core laptop.
 - **Tested.**
-  - 268 everyday tests (unit, UI, end-to-end) and 52 performance and randomised robustness tests.
+  - 289 everyday tests (unit, UI, end-to-end) and 52 performance and randomised robustness tests.
   - CI on every push.
 
 ## Screenshots
@@ -70,7 +73,7 @@ A sidebar **Filters** panel (dates, products, region, category, store) applies t
 flowchart LR
     A[Upload / sample] --> B[Map columns] --> C[Validation report] --> D[Clean · log · reconcile]
     D --> E[Explore & KPIs]
-    D --> F[Rolling backtest<br/>7 models] --> G[Strategy<br/>combination / best] --> H[Refit & forecast]
+    D --> F[Rolling backtest<br/>10 models] --> G[Strategy<br/>combination / best] --> H[Refit & forecast]
     H --> I[Inventory plan]
     E & H & I --> J[PDF / CSV reports]
 ```
@@ -86,7 +89,7 @@ Median WAPE on the **final fold, which played no part in any choice**:
 | Strategy | Median WAPE | Beats naive on |
 |---|---|---|
 | Naive (last value) | 0.481 | — |
-| Best model per product (chosen on earlier folds) | 0.434 | 54% of products |
+| Best model per product (chosen on earlier folds) | 0.438 | 56% of products |
 | **Combination: naive + moving average + ETS (default)** | **0.420** | **72%** of products |
 
 The same ranking held at 8-week, monthly and daily horizons. Errors of 40–50% of volume are typical for this noisy wholesale data, which is why inventory buffers come from measured forecast error. Full analysis: [docs/model_evaluation.md](docs/model_evaluation.md).
@@ -136,7 +139,7 @@ Any CSV or Excel file with **a date, a product ID and a quantity** works. Option
 ## Testing
 
 ```bash
-pytest                          # 268 tests: unit, UI (AppTest), end-to-end
+pytest                          # 289 tests: unit, UI (AppTest), end-to-end
 pytest -m perf                  # 52 performance + randomised robustness tests
 python scripts/benchmark.py     # time every stage on 1M rows
 python scripts/run_backtest.py  # forecast accuracy across all sample products
@@ -186,7 +189,7 @@ Reference benchmark and details: [docs/testing.md](docs/testing.md).
 ## Future enhancements
 
 - **Hierarchical reconciliation** across product, store and total.
-- **Probabilistic and intermittent-demand methods** (Croston/TSB), and a global LightGBM model across products.
+- **Probabilistic forecasts** for intermittent demand, and a global LightGBM model across products.
 - **Price and promotion effects** (elasticity), and external drivers such as holidays and weather.
 - **EOQ and cost-based service levels;** supplier lead-time variability.
 - **Scheduled re-forecasting with alerts,** a FastAPI service around the core package, and Docker.

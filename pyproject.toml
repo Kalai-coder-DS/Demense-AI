@@ -1,6 +1,6 @@
 [project]
 name = "demandsense-ai"
-version = "1.2.0"
+version = "1.3.0"
 description = "Intelligent demand forecasting and inventory analytics platform"
 readme = "README.md"
 requires-python = ">=3.11"
