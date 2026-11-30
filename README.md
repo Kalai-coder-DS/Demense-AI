@@ -33,7 +33,7 @@ DemandSense AI takes a business's sales history (CSV or Excel), checks and clean
   - A simple forecast combination was more reliable on unseen data, so it's the default. See the [write-up](docs/model_evaluation.md).
 - **Intermittent-demand methods.**
   - Croston, SBA and TSB, for products with many weeks or days without sales, are evaluated next to the other models.
-  - On the sample they did not beat the default overall, but on lumpy daily products they estimated the average rate better (lower scaled RMSE). A script tests them on slow movers.
+  - On the sample they did not beat the default overall. On 52 real slow movers from the full dataset, SBA estimated the average demand best (lowest scaled RMSE), and WAPE was shown to favour useless zero forecasts.
 - **Inventory from forecast error.**
   - Safety stock uses the model's out-of-sample error, not just demand variability.
   - Reorder point, order quantity (MOQ and pack size), days of cover and stockout risk, with every assumption stated.

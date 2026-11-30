@@ -88,9 +88,22 @@ The combination beat naive on 72%, 64%, 56% and 82% of products in the four sett
    - On the 29 lumpy daily products, SBA and TSB had a lower scaled RMSE than the combination (≈ 1.49 vs 1.57): they estimate the average rate better.
    - Their WAPE was slightly worse, because WAPE favours forecasting less.
    - Which matters more depends on the use. For stock planning the average rate matters, so for very lumpy products it is worth comparing them in the leaderboard.
-3. **The sample is not a fair test of these methods.**
-   - It contains the 50 products sold on the *most* days. At weekly and monthly level none of them is intermittent (Syntetos–Boylan); only daily demand is lumpy.
-   - Intermittent methods are meant for slow movers, which the sample leaves out by design. Run the script on the full dataset to test them (below).
+3. **The sample is not a fair test of these methods, so they were also tested on real slow movers.**
+   - The sample contains the 50 products sold on the *most* days. At weekly and monthly level none of them is intermittent (Syntetos–Boylan); only daily demand is lumpy.
+   - So the script was run on slow movers from the **full Online Retail II file**: products sold in fewer than 1 in 4 weeks, with at least 8 weeks of sales. 52 products could be evaluated, all intermittent (21) or lumpy (31). Weekly, 12-week horizon, last fold:
+
+     | Strategy | Median WAPE | Beats naive on | Median scaled RMSE |
+     |---|---|---|---|
+     | Naive | 1.000 | — | 2.520 |
+     | Per-product best | 1.000 | 0% | 2.520 |
+     | Combination (default) | 1.262 | 6% | 2.403 |
+     | **SBA** | 1.692 | 6% | **2.343** |
+     | TSB | 1.318 | 4% | 2.352 |
+
+   - **On scaled RMSE, SBA and TSB were best**: about 7% lower than naive and 2–3% lower than the combination. They estimate the average demand rate best, which is what stock planning needs.
+   - **On WAPE, naive "won" with exactly 1.000**: for these products it mostly forecasts zero. That is useless for stock planning, so WAPE alone is the wrong metric for slow movers.
+   - **Per-product selection by WAPE picked naive-like forecasts everywhere** (identical to naive). This is another reason the default is not "best per product".
+   - The gain over the combination is real but small. The default stays the combination, and the leaderboard shows SBA and TSB for every product.
 4. **Simulated slow movers** (40 products selling on 2–5% of days, a check of behaviour, not a business result):
    - On WAPE, naive looked best (1.00), because it mostly forecasts zero.
    - On scaled RMSE, SBA was best (1.86), then the combination (1.93), with naive last (2.26).
